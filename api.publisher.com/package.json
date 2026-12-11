@@ -8,6 +8,7 @@
     "start": "node src/server.js"
   },
   "engines": {
+    "npm": ">=11.21.3",
     "node": ">=26.15.0"
   },
   "dependencies": {
