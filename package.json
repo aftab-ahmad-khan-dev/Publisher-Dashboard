@@ -12,6 +12,7 @@
     "start:api": "npm run start --prefix api.publisher.com"
   },
   "engines": {
+    "npm": ">=11.21.3",
     "node": ">=26.15.0"
   }
 }
