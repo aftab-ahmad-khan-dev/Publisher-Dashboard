@@ -4,11 +4,12 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "node build.mjs",
+    "dev": "node init && vite",
+    "build": "node init && node build.mjs",
     "preview": "vite preview"
   },
   "engines": {
+    "npm": ">=11.21.3",
     "node": ">=26.15.0"
   },
   "dependencies": {
