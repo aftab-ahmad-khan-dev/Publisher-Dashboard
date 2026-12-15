@@ -10,6 +10,7 @@ export const PLATFORM_ORDER = [
   'linkedin',
   'x',
   'threads',
+  'youtube',
   'reddit',
   'pinterest',
   'quora',
@@ -21,6 +22,7 @@ export const DEFAULT_PLATFORMS = {
   linkedin: true,
   x: false,
   threads: true,
+  youtube: false,
   reddit: false,
   pinterest: false,
   quora: false,
@@ -35,6 +37,7 @@ export const IMAGE_VISIBILITY_PLATFORMS = [
   'reddit',
   'threads',
   'pinterest',
+  'youtube',
 ]
 
 export const DEFAULT_IMAGE_VISIBILITY = {
@@ -45,6 +48,7 @@ export const DEFAULT_IMAGE_VISIBILITY = {
   reddit: false,
   pinterest: true,
   threads: true,
+  youtube: true,
 }
 
 /** Max images per composer or bulk upload batch. */
@@ -115,6 +119,16 @@ export const PLATFORM_META = {
     color: 'bg-black',
     solid: '#000000',
     suite: 'Social',
+  },
+  youtube: {
+    key: 'youtube',
+    label: 'YouTube',
+    short: 'YT',
+    color: 'bg-[#FF0000]',
+    solid: '#FF0000',
+    suite: 'Video',
+    needsVideo: true,
+    policyHint: 'YouTube uploads need an MP4 attached before publishing.',
   },
   x: {
     key: 'x',

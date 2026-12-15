@@ -49,7 +49,7 @@ const connected = (overrides = {}) => ({
 
 test('registry lists TikTok, X and the native channels; optional Zernio channels stay hidden', () => {
   const ids = listAdapters().map((a) => a.id)
-  assert.deepEqual(ids, ['tiktok', 'x', 'linkedin', 'reddit', 'gmail'])
+  assert.deepEqual(ids, ['tiktok', 'youtube', 'x', 'linkedin', 'reddit', 'gmail'])
   assert.equal(getAdapter('instagram'), null)
   assert.equal(getAdapter('__proto__'), null)
 })

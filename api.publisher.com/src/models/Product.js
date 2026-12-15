@@ -17,6 +17,16 @@ const productSchema = new mongoose.Schema(
     images: { type: [String], default: [] },
     tags: { type: [String], default: [] },
     status: { type: String, enum: ['draft', 'active', 'archived'], default: 'draft' },
+    /** Merchant SKU (Shopify, Woo, eBay inventory). */
+    sku: { type: String, default: '' },
+    /** Sellable units; adapters map to store inventory. */
+    quantity: { type: Number, default: 1, min: 0 },
+    /** Package weight in grams (0 = unset). */
+    weightGrams: { type: Number, default: 0, min: 0 },
+    /** Package size in centimetres (0 = unset). */
+    lengthCm: { type: Number, default: 0, min: 0 },
+    widthCm: { type: Number, default: 0, min: 0 },
+    heightCm: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true },
 )

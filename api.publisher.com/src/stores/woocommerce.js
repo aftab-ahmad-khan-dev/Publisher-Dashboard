@@ -36,6 +36,12 @@ function authHeader(key, secret) {
 function toProductBody(product) {
   const status = product.status === 'active' ? 'publish' : 'draft'
   const cents = toCents(product.price)
+  const qty = Number.isFinite(product.quantity) ? Math.max(0, Math.floor(product.quantity)) : 1
+  const weight = Number(product.weightGrams) > 0 ? String(product.weightGrams / 1000) : undefined
+  const length = Number(product.lengthCm) > 0 ? String(product.lengthCm) : undefined
+  const width = Number(product.widthCm) > 0 ? String(product.widthCm) : undefined
+  const height = Number(product.heightCm) > 0 ? String(product.heightCm) : undefined
+  const dims = length || width || height ? { length: length || '0', width: width || '0', height: height || '0' } : undefined
   return {
     name: truncate(product.title, 200),
     description: truncate(product.description || '', 50_000),
@@ -43,6 +49,10 @@ function toProductBody(product) {
     regular_price: (cents / 100).toFixed(2),
     status,
     sku: truncate(product.sku || '', 100) || undefined,
+    manage_stock: true,
+    stock_quantity: qty,
+    ...(weight ? { weight } : {}),
+    ...(dims ? { dimensions: dims } : {}),
     tags: (product.tags || []).slice(0, 20).map((name) => ({ name: String(name) })),
   }
 }

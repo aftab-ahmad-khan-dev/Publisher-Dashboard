@@ -124,7 +124,7 @@ export async function publishToAllPlatforms({ platforms, postState, config, work
           }),
         )
       } else if (CONNECTOR_PUBLISH_CHANNELS.includes(platform)) {
-        // TikTok and X go through the Zernio adapter (src/connectors). Other platforms are unchanged.
+        // TikTok, YouTube, and X go through the Zernio adapter (src/connectors). Other platforms are unchanged.
         const imageUrl = await resolvePublicImageUrl({
           postState: normalizedPostState,
           workspaceId,

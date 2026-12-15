@@ -10,6 +10,7 @@ const ICON_PLATFORMS = new Set([
   'linkedin',
   'x',
   'threads',
+  'youtube',
   'reddit',
   'pinterest',
   'quora',
@@ -17,13 +18,46 @@ const ICON_PLATFORMS = new Set([
   'gmail',
 ])
 
+const MODE_COPY = {
+  writer: {
+    title: 'Create content',
+    blurb: 'Describe what you want to post about. You review every idea before anything goes out.',
+    topicLabel: 'Topic / Prompt',
+    placeholder: 'e.g. Our new winter oud collection, gifting ideas for December',
+    generateLabel: 'Generate',
+  },
+  video_script: {
+    title: 'Video script',
+    blurb: 'Generate short-form scripts with hook, scenes and CTA. Review before you film or post.',
+    topicLabel: 'Video topic',
+    placeholder: 'e.g. 30-second reel unboxing our new leather wallet for Etsy shoppers',
+    generateLabel: 'Generate scripts',
+  },
+  product_description: {
+    title: 'Product description',
+    blurb: 'Write marketplace-ready listing copy for Etsy, eBay, Gumroad and similar stores.',
+    topicLabel: 'Product details',
+    placeholder: 'e.g. Handmade leather card holder, vegetable-tanned, fits 6 cards, gift-ready',
+    generateLabel: 'Generate listings',
+  },
+}
+
 /** Topic, channels, tone and idea count; calls onGenerate with the request body. */
-export default function IdeaForm({ channelOptions, defaultSelected, credits, busy, blocked, onGenerate }) {
+export default function IdeaForm({
+  channelOptions,
+  defaultSelected,
+  credits,
+  busy,
+  blocked,
+  onGenerate,
+  mode = 'writer',
+}) {
   const [topic, setTopic] = useState('')
   const [selected, setSelected] = useState(() => new Set(defaultSelected))
   const [tone, setTone] = useState(TONES[0])
   const [count, setCount] = useState(3)
   const [touched, setTouched] = useState(false)
+  const copy = MODE_COPY[mode] || MODE_COPY.writer
 
   // One post pack covers the whole request, whatever the idea count.
   const totalCost = credits?.costs?.postPack ?? null
@@ -44,22 +78,28 @@ export default function IdeaForm({ channelOptions, defaultSelected, credits, bus
     e.preventDefault()
     setTouched(true)
     if (topicMissing || noChannels || busy || blocked) return
-    onGenerate({ topic: topic.trim(), channels: channelOptions.filter((c) => selected.has(c)), tone: tone.toLowerCase(), count })
+    onGenerate({
+      topic: topic.trim(),
+      channels: channelOptions.filter((c) => selected.has(c)),
+      tone: tone.toLowerCase(),
+      count,
+      mode,
+    })
   }
 
   return (
     <form onSubmit={submit} className={`${CARD} space-y-4 p-4 sm:p-5`} aria-labelledby="ai-form-title" noValidate>
       <div>
-        <h2 id="ai-form-title" className={`${HEADING} text-lg`}>Create content</h2>
-        <p className="mt-0.5 text-[12.5px] font-semibold text-[#2D0000]">
-          Describe what you want to post about. You review every idea before anything goes out.
-        </p>
+        <h2 id="ai-form-title" className={`${HEADING} text-lg`}>
+          {copy.title}
+        </h2>
+        <p className="mt-0.5 text-[12.5px] font-semibold text-[#2D0000]">{copy.blurb}</p>
       </div>
 
       <div>
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <label htmlFor="ai-topic" className={`${LABEL} mb-0`}>
-            Topic / Prompt <span className="text-[#6d0808]">*</span>
+            {copy.topicLabel} <span className="text-[#6d0808]">*</span>
           </label>
           <span className="text-[11px] font-semibold tabular-nums text-[#2D0000]">{topic.length} / 500</span>
         </div>
@@ -68,7 +108,7 @@ export default function IdeaForm({ channelOptions, defaultSelected, credits, bus
           rows={3}
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
-          placeholder="e.g. Our new winter oud collection, gifting ideas for December"
+          placeholder={copy.placeholder}
           className={INPUT}
           aria-invalid={touched && topicMissing}
           aria-describedby={touched && topicMissing ? 'ai-topic-err' : undefined}
@@ -154,7 +194,11 @@ export default function IdeaForm({ channelOptions, defaultSelected, credits, bus
           disabled={busy || blocked || short}
           aria-describedby="ai-cost-note"
         >
-          {busy ? 'Generating...' : totalCost != null ? `Generate (${formatNumber(totalCost)} credits)` : 'Generate'}
+          {busy
+            ? 'Generating...'
+            : totalCost != null
+              ? `${copy.generateLabel} (${formatNumber(totalCost)} credits)`
+              : copy.generateLabel}
         </button>
       </div>
       {short ? (

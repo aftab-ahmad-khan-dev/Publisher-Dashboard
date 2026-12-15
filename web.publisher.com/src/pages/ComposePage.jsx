@@ -32,8 +32,10 @@ const CONN_KEY = {
   reddit: 'redditReady',
   pinterest: 'pinterestReady',
   threads: 'threadsReady',
+  youtube: 'youtubeReady',
   quora: 'quoraReady',
   x: 'xReady',
+  tiktok: 'tiktokReady',
 }
 
 function ComposeStepper({ activeStep, onSelect }) {

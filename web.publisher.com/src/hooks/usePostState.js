@@ -54,6 +54,7 @@ export const PLATFORM_LIMITS = {
   reddit: 40000,
   pinterest: 500,
   threads: 500,
+  youtube: 5000,
   quora: 20000,
 }
 

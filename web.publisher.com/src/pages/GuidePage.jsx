@@ -48,7 +48,7 @@ const STEPS = [
       'Marketplace account details (if selling)',
       'Permission to authorize OAuth apps',
     ],
-    platforms: ['instagram', 'facebook', 'linkedin', 'threads', 'reddit', 'pinterest', 'gmail'],
+    platforms: ['instagram', 'facebook', 'linkedin', 'youtube', 'threads', 'reddit', 'pinterest', 'gmail'],
     instructions: [
       'Go to Connect from the left menu.',
       'Choose the platform you want to connect.',

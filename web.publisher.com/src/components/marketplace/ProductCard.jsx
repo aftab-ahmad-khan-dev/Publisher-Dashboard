@@ -12,7 +12,28 @@ export default function ProductCard({ product, stores, onEdit, onDelete, onSync,
             {formatMoney(product.price, product.currency)}
             <span className="mx-1.5 text-[#c5c0b4]">·</span>
             <span className="capitalize">{product.status}</span>
+            {product.sku ? (
+              <>
+                <span className="mx-1.5 text-[#c5c0b4]">·</span>
+                <span className="font-mono text-[12px]">SKU {product.sku}</span>
+              </>
+            ) : null}
+            {product.quantity != null ? (
+              <>
+                <span className="mx-1.5 text-[#c5c0b4]">·</span>
+                <span>Qty {product.quantity}</span>
+              </>
+            ) : null}
           </p>
+          {product.weightGrams > 0 || product.lengthCm > 0 || product.widthCm > 0 || product.heightCm > 0 ? (
+            <p className="mt-1 text-[11px] font-semibold text-[#3a2424]">
+              {product.weightGrams > 0 ? `${product.weightGrams} g` : null}
+              {product.weightGrams > 0 && (product.lengthCm || product.widthCm || product.heightCm) ? ' · ' : null}
+              {product.lengthCm || product.widthCm || product.heightCm
+                ? `${product.lengthCm || 0} × ${product.widthCm || 0} × ${product.heightCm || 0} cm`
+                : null}
+            </p>
+          ) : null}
           {product.description ? (
             <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-[#3a2424]">{product.description}</p>
           ) : null}

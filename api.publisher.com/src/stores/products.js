@@ -13,9 +13,38 @@ export const PRODUCT_LIMITS = {
   tags: 13,
   tag: 20,
   maxPrice: 1_000_000,
+  sku: 100,
+  maxQuantity: 999_999,
+  maxWeightGrams: 1_000_000,
+  maxDimensionCm: 10_000,
 }
 
-const FIELDS = ['title', 'description', 'price', 'currency', 'images', 'tags', 'status']
+const FIELDS = [
+  'title',
+  'description',
+  'price',
+  'currency',
+  'images',
+  'tags',
+  'status',
+  'sku',
+  'quantity',
+  'weightGrams',
+  'lengthCm',
+  'widthCm',
+  'heightCm',
+]
+
+function parseNonNegNumber(raw, { field, max, allowEmpty = false }) {
+  if (raw === '' || raw == null) {
+    if (allowEmpty) return { ok: true, value: 0 }
+    return fail(field, `Enter a ${field}.`)
+  }
+  const n = typeof raw === 'string' && raw.trim() ? Number(raw) : raw
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return fail(field, `Enter a ${field} of 0 or more.`)
+  if (n > max) return fail(field, `That ${field} is too high.`)
+  return { ok: true, value: Math.round(n * 1000) / 1000 }
+}
 
 function fail(field, error) {
   return { ok: false, code: 'VALIDATION', field, error }
@@ -110,6 +139,37 @@ export function parseProductInput(body, { partial = false } = {}) {
     value.status = status
   }
 
+  if (has('sku') || !partial) {
+    const sku = cleanText(body.sku ?? '')
+    if (typeof sku !== 'string') return fail('sku', 'SKU must be text.')
+    if (sku.length > PRODUCT_LIMITS.sku) return fail('sku', `Keep the SKU to ${PRODUCT_LIMITS.sku} characters.`)
+    value.sku = sku
+  }
+
+  if (has('quantity') || !partial) {
+    const qty = parseNonNegNumber(body.quantity ?? 1, {
+      field: 'quantity',
+      max: PRODUCT_LIMITS.maxQuantity,
+      allowEmpty: partial,
+    })
+    if (!qty.ok) return qty
+    if (!Number.isInteger(qty.value)) return fail('quantity', 'Quantity must be a whole number.')
+    value.quantity = qty.value
+  }
+
+  for (const [key, max] of [
+    ['weightGrams', PRODUCT_LIMITS.maxWeightGrams],
+    ['lengthCm', PRODUCT_LIMITS.maxDimensionCm],
+    ['widthCm', PRODUCT_LIMITS.maxDimensionCm],
+    ['heightCm', PRODUCT_LIMITS.maxDimensionCm],
+  ]) {
+    if (has(key) || !partial) {
+      const out = parseNonNegNumber(body[key] ?? 0, { field: key, max, allowEmpty: true })
+      if (!out.ok) return out
+      value[key] = out.value
+    }
+  }
+
   if (partial && !Object.keys(value).length) return fail('', 'Nothing to update.')
   return { ok: true, value }
 }
@@ -149,6 +209,12 @@ export function mapProduct(product, listings = []) {
     images: product.images || [],
     tags: product.tags || [],
     status: product.status || 'draft',
+    sku: product.sku || '',
+    quantity: product.quantity ?? 1,
+    weightGrams: product.weightGrams ?? 0,
+    lengthCm: product.lengthCm ?? 0,
+    widthCm: product.widthCm ?? 0,
+    heightCm: product.heightCm ?? 0,
     createdAt: product.createdAt ? new Date(product.createdAt).toISOString() : null,
     updatedAt: product.updatedAt ? new Date(product.updatedAt).toISOString() : null,
     listings: listings.map((l) => mapListing(l, product)),

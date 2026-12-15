@@ -44,6 +44,8 @@ function authHeaders(token) {
 function toProductBody(product) {
   const status = product.status === 'active' ? 'active' : 'draft'
   const cents = toCents(product.price)
+  const qty = Number.isFinite(product.quantity) ? Math.max(0, Math.floor(product.quantity)) : 1
+  const weight = Number(product.weightGrams) > 0 ? Number(product.weightGrams) : undefined
   return {
     product: {
       title: truncate(product.title, 255),
@@ -53,6 +55,8 @@ function toProductBody(product) {
         {
           price: (cents / 100).toFixed(2),
           sku: truncate(product.sku || '', 100) || undefined,
+          inventory_quantity: qty,
+          ...(weight != null ? { weight, weight_unit: 'g' } : {}),
         },
       ],
       tags: (product.tags || []).slice(0, 40).join(', '),

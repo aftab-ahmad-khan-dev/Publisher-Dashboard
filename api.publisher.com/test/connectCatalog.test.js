@@ -12,9 +12,9 @@ import { createMemoryStore } from './_memoryConnectorStore.js'
 import { createMemoryCatalogStore } from './_memoryCatalogStore.js'
 
 const ALL_IDS = [
-  'tiktok', 'x', 'linkedin', 'reddit', 'gmail', 'facebook', 'instagram',
+  'tiktok', 'youtube', 'x', 'linkedin', 'reddit', 'gmail', 'facebook', 'instagram',
   'threads', 'pinterest', 'google', 'quora', 'linkedin-export',
-  'whop', 'etsy', 'gumroad', 'ebay',
+  'shopify', 'woocommerce', 'whop', 'etsy', 'gumroad', 'ebay',
 ]
 const SECRETS = {
   metaSecret: 'META_APP_SECRET_VALUE_123',
@@ -109,7 +109,7 @@ test('every integration is listed once with group, method and help', async () =>
     assert.ok('status' in c && 'accounts' in c && 'available' in c, `${c.id} keeps existing fields`)
   }
   const c = byId(body)
-  for (const id of ['tiktok', 'x', 'linkedin', 'reddit', 'gmail', 'google']) assert.equal(c[id].method, 'oneclick')
+  for (const id of ['tiktok', 'youtube', 'x', 'linkedin', 'reddit', 'gmail', 'google']) assert.equal(c[id].method, 'oneclick')
   for (const id of ['facebook', 'instagram', 'threads', 'pinterest']) assert.equal(c[id].method, 'token')
   for (const id of ['whop', 'etsy', 'gumroad', 'ebay']) {
     assert.equal(c[id].method, 'store')

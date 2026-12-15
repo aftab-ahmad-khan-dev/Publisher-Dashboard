@@ -38,6 +38,32 @@ test('parseProductInput partial rejects empty patch', () => {
   assert.equal(out.ok, false)
 })
 
+test('parseProductInput accepts sku, quantity and package dimensions', () => {
+  const ok = parseProductInput({
+    title: 'Wallet',
+    price: 40,
+    sku: 'WAL-01',
+    quantity: 12,
+    weightGrams: 180,
+    lengthCm: 11,
+    widthCm: 8.5,
+    heightCm: 2,
+  })
+  assert.equal(ok.ok, true)
+  assert.equal(ok.value.sku, 'WAL-01')
+  assert.equal(ok.value.quantity, 12)
+  assert.equal(ok.value.weightGrams, 180)
+  assert.equal(ok.value.lengthCm, 11)
+  assert.equal(ok.value.widthCm, 8.5)
+  assert.equal(ok.value.heightCm, 2)
+})
+
+test('parseProductInput rejects fractional quantity', () => {
+  const out = parseProductInput({ title: 'A', price: 1, quantity: 1.5 })
+  assert.equal(out.ok, false)
+  assert.equal(out.field, 'quantity')
+})
+
 test('productHash is stable and changes when title changes', () => {
   const a = { title: 'A', description: '', price: 1, currency: 'USD', images: [], tags: [], status: 'draft' }
   const b = { ...a }

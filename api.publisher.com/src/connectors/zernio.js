@@ -20,6 +20,7 @@ const PROVIDER = 'zernio'
 /** Our channel id -> Zernio platform id (docs: GET /v1/connect/{platform}). */
 export const ZERNIO_PLATFORMS = {
   tiktok: 'tiktok',
+  youtube: 'youtube',
   x: 'twitter',
   instagram: 'instagram',
   facebook: 'facebook',

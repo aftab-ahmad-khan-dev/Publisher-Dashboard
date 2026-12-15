@@ -28,11 +28,12 @@ async function requireCreds(workspaceId) {
 }
 
 function toListingBody(product, taxonomyId) {
+  const qty = Number.isFinite(product.quantity) ? Math.max(1, Math.floor(product.quantity)) : 999
   return {
     title: truncate(product.title, 140),
     description: truncate(product.description || product.title, 100_000),
     price: Number(product.price),
-    quantity: 999,
+    quantity: qty,
     who_made: 'i_did',
     when_made: 'made_to_order',
     taxonomy_id: Number(taxonomyId),
@@ -112,11 +113,12 @@ export function createEtsyAdapter() {
       }
       const updated = await etsyRequest(cred, 'PATCH', `/shops/${cred.accountId}/listings/${listing.externalId}`, body)
       // Price lives on inventory for existing listings.
+      const qty = Number.isFinite(product.quantity) ? Math.max(1, Math.floor(product.quantity)) : 999
       await etsyRequest(cred, 'PUT', `/listings/${listing.externalId}/inventory`, {
         products: [
           {
-            sku: `ps-${product._id}`,
-            offerings: [{ price: Number(product.price), quantity: 999, is_enabled: true }],
+            sku: truncate(product.sku || `ps-${product._id}`, 32),
+            offerings: [{ price: Number(product.price), quantity: qty, is_enabled: true }],
           },
         ],
       })

@@ -9,7 +9,6 @@ import { requirePlanFeature } from '../middleware/planGate.js'
 import { AiError, aiConfigured, generateText, AI_MODELS } from '../ai/gateway.js'
 import {
   AI_CHANNEL_LIMITS,
-  IDEAS_SYSTEM_PROMPT,
   NO_TAG_CHANNELS,
   buildIdeasPrompt,
   cleanCopy,
@@ -17,6 +16,7 @@ import {
   ideasSchema,
   parseIdeasRequest,
   publishedText,
+  systemPromptForMode,
   validateIdeas,
 } from '../ai/ideas.js'
 import { ideaStore } from '../ai/ideaStore.js'
@@ -70,18 +70,21 @@ router.post('/ai/ideas', gate, async (req, res) => {
   if (!aiConfigured()) {
     return bad(res, 503, 'AI_NOT_CONFIGURED', 'AI is not configured on this server yet.')
   }
-  const { topic, channels, count, tone, productRef } = parsed.value
+  const { topic, channels, count, tone, productRef, mode } = parsed.value
   const plan = req.subscription.plan
   const cost = AI_CREDIT_COSTS.postPack
 
   try {
-    const reservation = await reserve(req.workspaceId, plan, 'postPack', cost, { channel: channels.join(',') })
+    const reservation = await reserve(req.workspaceId, plan, 'postPack', cost, {
+      channel: channels.join(','),
+      mode,
+    })
     let saved
     try {
       const out = await generateText({
         task: 'ideas',
         model: AI_MODELS.ideas,
-        system: IDEAS_SYSTEM_PROMPT,
+        system: systemPromptForMode(mode),
         prompt: buildIdeasPrompt(parsed.value),
         schema: ideasSchema(channels),
         validate: (data) => validateIdeas(data, channels, count),

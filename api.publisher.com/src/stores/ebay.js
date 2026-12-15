@@ -62,8 +62,14 @@ async function ebayRequest(token, method, path, body, { allowEmpty = false } = {
 
 function inventoryBody(product) {
   const images = (product.images || []).filter(Boolean).slice(0, 12)
-  return {
-    availability: { shipToLocationAvailability: { quantity: product.status === 'archived' ? 0 : 1 } },
+  const qty =
+    product.status === 'archived'
+      ? 0
+      : Number.isFinite(product.quantity)
+        ? Math.max(0, Math.floor(product.quantity))
+        : 1
+  const body = {
+    availability: { shipToLocationAvailability: { quantity: qty } },
     condition: 'NEW',
     product: {
       title: truncate(product.title, 80),
@@ -72,14 +78,40 @@ function inventoryBody(product) {
       ...(images.length ? { imageUrls: images } : {}),
     },
   }
+  const weight = Number(product.weightGrams)
+  const length = Number(product.lengthCm)
+  const width = Number(product.widthCm)
+  const height = Number(product.heightCm)
+  if (weight > 0 || length > 0 || width > 0 || height > 0) {
+    body.packageWeightAndSize = {
+      ...(weight > 0 ? { weight: { value: weight, unit: 'GRAM' } } : {}),
+      ...(length > 0 || width > 0 || height > 0
+        ? {
+            dimensions: {
+              length: length || 1,
+              width: width || 1,
+              height: height || 1,
+              unit: 'CENTIMETER',
+            },
+          }
+        : {}),
+    }
+  }
+  return body
 }
 
 function offerBody(product, cred, sku) {
+  const qty =
+    product.status === 'archived'
+      ? 0
+      : Number.isFinite(product.quantity)
+        ? Math.max(0, Math.floor(product.quantity))
+        : 1
   return {
     sku,
     marketplaceId: cred.marketplaceId,
     format: 'FIXED_PRICE',
-    availableQuantity: product.status === 'archived' ? 0 : 1,
+    availableQuantity: qty,
     categoryId: String(cred.categoryId),
     listingDuration: 'GTC',
     listingPolicies: {

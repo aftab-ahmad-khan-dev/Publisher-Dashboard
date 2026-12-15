@@ -23,7 +23,14 @@ const TABS = [
 ]
 
 const TOOLS = [
-  { id: 'writer', label: 'Content Writer', desc: 'Generate platform-ready drafts.', active: true },
+  { id: 'writer', label: 'Content Writer', desc: 'Posts, captions and channel drafts.', active: true },
+  { id: 'video_script', label: 'Video Script', desc: 'Short-form hooks, scenes and CTA.', active: true },
+  {
+    id: 'product_description',
+    label: 'Product Description',
+    desc: 'Marketplace listing copy for your stores.',
+    active: true,
+  },
   { id: 'hashtags', label: 'Hashtag Helper', desc: 'Find relevant hashtags.', active: false },
   { id: 'images', label: 'Image Ideas', desc: 'Get creative image concepts.', active: false },
   { id: 'rewrite', label: 'Rewrite & Improve', desc: 'Refine and enhance content.', active: false },
@@ -84,6 +91,8 @@ export default function AiStudioPage() {
   const [lastRequest, setLastRequest] = useState(null)
   const [tab, setTab] = useState('create')
   const [openIdeaId, setOpenIdeaId] = useState(null)
+  const [toolId, setToolId] = useState('writer')
+  const activeTool = TOOLS.find((t) => t.id === toolId) || TOOLS[0]
 
   const loadCredits = useCallback(async () => {
     setCreditsError(null)
@@ -256,17 +265,28 @@ export default function AiStudioPage() {
                 <ul className="mt-2 space-y-1">
                   {TOOLS.map((tool) => (
                     <li key={tool.id}>
-                      <div
-                        className={`rounded-[var(--radius-sm)] px-3 py-2.5 ${
-                          tool.active ? 'bg-[#6d0808]/10 ring-1 ring-[#6d0808]/30' : 'opacity-70'
-                        }`}
-                      >
-                        <p className="text-sm font-bold text-[#2D0000]">{tool.label}</p>
-                        <p className="text-[11px] font-semibold text-[#2D0000]">{tool.desc}</p>
-                        {!tool.active ? (
-                          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[#6d0808]">Coming next</p>
-                        ) : null}
-                      </div>
+                      {tool.active ? (
+                        <button
+                          type="button"
+                          onClick={() => setToolId(tool.id)}
+                          className={`w-full rounded-[var(--radius-sm)] px-3 py-2.5 text-left transition ${FOCUS_RING} ${
+                            toolId === tool.id
+                              ? 'bg-[#6d0808]/10 ring-1 ring-[#6d0808]/30'
+                              : 'hover:bg-[#2D0000]/04'
+                          }`}
+                        >
+                          <p className="text-sm font-bold text-[#2D0000]">{tool.label}</p>
+                          <p className="text-[11px] font-semibold text-[#2D0000]">{tool.desc}</p>
+                        </button>
+                      ) : (
+                        <div className="rounded-[var(--radius-sm)] px-3 py-2.5 opacity-70">
+                          <p className="text-sm font-bold text-[#2D0000]">{tool.label}</p>
+                          <p className="text-[11px] font-semibold text-[#2D0000]">{tool.desc}</p>
+                          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[#6d0808]">
+                            Coming next
+                          </p>
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -275,13 +295,23 @@ export default function AiStudioPage() {
               <div className="min-w-0 space-y-3">
                 {channels ? (
                   <IdeaForm
-                    key={channels.options.join(',')}
+                    key={`${channels.options.join(',')}:${activeTool.id}`}
                     channelOptions={channels.options}
-                    defaultSelected={channels.selected}
+                    defaultSelected={
+                      activeTool.id === 'video_script'
+                        ? (() => {
+                            const shorts = channels.options.filter((c) =>
+                              ['instagram', 'tiktok', 'youtube', 'facebook', 'threads'].includes(c),
+                            )
+                            return shorts.length ? shorts : channels.selected
+                          })()
+                        : channels.selected
+                    }
                     credits={credits}
                     busy={Boolean(generating)}
                     blocked={blocked}
                     onGenerate={onGenerate}
+                    mode={activeTool.id}
                   />
                 ) : (
                   <div className={`${CARD} space-y-3 p-5`} aria-busy="true">
