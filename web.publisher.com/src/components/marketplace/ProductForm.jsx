@@ -8,6 +8,12 @@ const empty = {
   currency: 'USD',
   tags: '',
   status: 'draft',
+  sku: '',
+  quantity: '1',
+  weightGrams: '',
+  lengthCm: '',
+  widthCm: '',
+  heightCm: '',
 }
 
 function toForm(product) {
@@ -19,7 +25,18 @@ function toForm(product) {
     currency: product.currency || 'USD',
     tags: (product.tags || []).join(', '),
     status: product.status || 'draft',
+    sku: product.sku || '',
+    quantity: product.quantity != null ? String(product.quantity) : '1',
+    weightGrams: product.weightGrams ? String(product.weightGrams) : '',
+    lengthCm: product.lengthCm ? String(product.lengthCm) : '',
+    widthCm: product.widthCm ? String(product.widthCm) : '',
+    heightCm: product.heightCm ? String(product.heightCm) : '',
   }
+}
+
+function numOrZero(v) {
+  const n = Number(v)
+  return Number.isFinite(n) && n >= 0 ? n : 0
 }
 
 export default function ProductForm({ product, onSave, onCancel, saving }) {
@@ -41,14 +58,25 @@ export default function ProductForm({ product, onSave, onCancel, saving }) {
       currency: form.currency.trim().toUpperCase() || 'USD',
       tags,
       status: form.status,
+      sku: form.sku.trim(),
+      quantity: Math.max(0, Math.floor(numOrZero(form.quantity) || 0)),
+      weightGrams: numOrZero(form.weightGrams),
+      lengthCm: numOrZero(form.lengthCm),
+      widthCm: numOrZero(form.widthCm),
+      heightCm: numOrZero(form.heightCm),
     })
   }
 
   return (
     <form onSubmit={submit} className={`${CARD} space-y-4 p-5`} aria-labelledby="mkt-form-title">
-      <h2 id="mkt-form-title" className={`${HEADING} text-base`}>
-        {editing ? 'Edit product' : 'New product'}
-      </h2>
+      <div>
+        <h2 id="mkt-form-title" className={`${HEADING} text-base`}>
+          {editing ? 'Edit product' : 'New product'}
+        </h2>
+        <p className="mt-0.5 text-[11px] font-semibold text-[#3a2424]">
+          SKU, stock and package size sync to Shopify, WooCommerce and eBay when set.
+        </p>
+      </div>
 
       <div>
         <label htmlFor="mkt-title" className={LABEL}>
@@ -100,6 +128,102 @@ export default function ProductForm({ product, onSave, onCancel, saving }) {
           />
         </div>
       </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="mkt-sku" className={LABEL}>
+            SKU
+          </label>
+          <input
+            id="mkt-sku"
+            className={INPUT}
+            value={form.sku}
+            onChange={set('sku')}
+            maxLength={100}
+            placeholder="SKU-001"
+          />
+        </div>
+        <div>
+          <label htmlFor="mkt-qty" className={LABEL}>
+            Quantity
+          </label>
+          <input
+            id="mkt-qty"
+            type="number"
+            min="0"
+            step="1"
+            className={INPUT}
+            value={form.quantity}
+            onChange={set('quantity')}
+            required
+          />
+        </div>
+      </div>
+
+      <fieldset className="space-y-3 rounded-md border border-[#757D6F]/20 bg-[#eeead7]/25 p-3">
+        <legend className="px-1 text-[10px] font-bold uppercase tracking-wide text-[#3a2424]">
+          Package (optional)
+        </legend>
+        <div>
+          <label htmlFor="mkt-weight" className={LABEL}>
+            Weight (grams)
+          </label>
+          <input
+            id="mkt-weight"
+            type="number"
+            min="0"
+            step="1"
+            className={INPUT}
+            value={form.weightGrams}
+            onChange={set('weightGrams')}
+            placeholder="e.g. 250"
+          />
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <div>
+            <label htmlFor="mkt-length" className={LABEL}>
+              Length (cm)
+            </label>
+            <input
+              id="mkt-length"
+              type="number"
+              min="0"
+              step="0.1"
+              className={INPUT}
+              value={form.lengthCm}
+              onChange={set('lengthCm')}
+            />
+          </div>
+          <div>
+            <label htmlFor="mkt-width" className={LABEL}>
+              Width (cm)
+            </label>
+            <input
+              id="mkt-width"
+              type="number"
+              min="0"
+              step="0.1"
+              className={INPUT}
+              value={form.widthCm}
+              onChange={set('widthCm')}
+            />
+          </div>
+          <div>
+            <label htmlFor="mkt-height" className={LABEL}>
+              Height (cm)
+            </label>
+            <input
+              id="mkt-height"
+              type="number"
+              min="0"
+              step="0.1"
+              className={INPUT}
+              value={form.heightCm}
+              onChange={set('heightCm')}
+            />
+          </div>
+        </div>
+      </fieldset>
 
       <div>
         <label htmlFor="mkt-tags" className={LABEL}>

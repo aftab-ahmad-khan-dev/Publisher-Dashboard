@@ -4321,6 +4321,7 @@ button:focus-visible {
 .platform-icon--threads { background: #101010 !important; }
 .platform-icon--x { background: #000000 !important; }
 .platform-icon--tiktok { background: #010101 !important; }
+.platform-icon--youtube { background: #ff0000 !important; }
 .platform-icon--shopify { background: #96bf48 !important; color: #ffffff !important; }
 .platform-icon--woocommerce { background: #96588a !important; color: #ffffff !important; }
 .platform-icon--etsy { background: #f56400 !important; color: #ffffff !important; }
@@ -5990,7 +5991,7 @@ html, body, #root, .saas-app-shell, .saas-content-frame, .saas-content-frame--wi
   height: 2.25rem;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: 0.55rem;
+  border-radius: 22%;
   background: #6d0808 !important;
   box-shadow: none !important;
   line-height: 0;
@@ -6003,7 +6004,9 @@ html, body, #root, .saas-app-shell, .saas-content-frame, .saas-content-frame--wi
 .brand-logo-clip.h-10,
 .brand-logo-clip.h-11,
 .brand-logo-clip.h-12,
-.brand-logo-clip.h-14 {
+.brand-logo-clip.h-14,
+.brand-logo-clip.h-16,
+.brand-logo-clip.h-20 {
   width: auto;
   aspect-ratio: 1 / 1;
 }
@@ -6015,6 +6018,8 @@ html, body, #root, .saas-app-shell, .saas-content-frame, .saas-content-frame--wi
 .brand-logo-clip.h-11 { width: 2.75rem; height: 2.75rem; }
 .brand-logo-clip.h-12 { width: 3rem; height: 3rem; }
 .brand-logo-clip.h-14 { width: 3.5rem; height: 3.5rem; }
+.brand-logo-clip.h-16 { width: 4rem; height: 4rem; }
+.brand-logo-clip.h-20 { width: 5rem; height: 5rem; }
 
 .brand-logo-clip__img,
 .saas-app-shell .saas-sidebar .saas-sidebar__logo img,
@@ -6489,4 +6494,20 @@ html, body, #root, .saas-app-shell, .saas-content-frame, .saas-content-frame--wi
   .sales-v2-side { grid-area: side; }
   .sales-v2-sources { grid-area: sources; }
   .sales-v2-table { grid-area: table; }
+}
+
+/* Marketing landing hero: cream type on maroon plane */
+.landing-hero {
+  background-color: #2d0000;
+  color: #eeead7;
+}
+.landing-hero .landing-hero__brand,
+.landing-hero .landing-hero__title,
+.landing-hero .landing-hero__body,
+.landing-hero h1,
+.landing-hero p {
+  color: #eeead7 !important;
+}
+.landing-hero .landing-hero__body {
+  color: rgba(238, 234, 215, 0.9) !important;
 }

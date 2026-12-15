@@ -4,7 +4,17 @@ import { isPlatformAdmin } from './admin.js'
 const API_BASE = getApiBaseUrl()
 
 /** Channels offered when the workspace has none connected yet. */
-export const DEFAULT_AI_CHANNELS = ['linkedin', 'x', 'facebook', 'instagram', 'threads', 'pinterest', 'reddit', 'tiktok']
+export const DEFAULT_AI_CHANNELS = [
+  'linkedin',
+  'x',
+  'facebook',
+  'instagram',
+  'threads',
+  'youtube',
+  'pinterest',
+  'reddit',
+  'tiktok',
+]
 
 export const CHANNEL_LABELS = {
   linkedin: 'LinkedIn',
@@ -12,6 +22,7 @@ export const CHANNEL_LABELS = {
   facebook: 'Facebook',
   instagram: 'Instagram',
   threads: 'Threads',
+  youtube: 'YouTube',
   pinterest: 'Pinterest',
   reddit: 'Reddit',
   tiktok: 'TikTok',
@@ -24,6 +35,7 @@ export const CHANNEL_LIMITS = {
   pinterest: 500,
   instagram: 2200,
   tiktok: 2200,
+  youtube: 5000,
   linkedin: 3000,
   facebook: 5000,
   reddit: 10000,

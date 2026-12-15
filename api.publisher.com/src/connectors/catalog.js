@@ -30,6 +30,15 @@ export const HELP = {
     ],
     unlocks: 'Post videos and photos to TikTok from Compose and the scheduler.',
   },
+  youtube: {
+    needs: ['A Google account with a YouTube channel'],
+    steps: [
+      'Click Connect.',
+      'Sign in with Google and allow YouTube upload access.',
+      'You come back here and YouTube shows as Connected.',
+    ],
+    unlocks: 'Upload videos and Shorts to YouTube from Compose and the scheduler.',
+  },
   x: {
     needs: ['An X (Twitter) account you can sign in to'],
     steps: [

@@ -47,6 +47,11 @@ export const ENABLE_OPTIONAL_CHANNELS = false
 
 const REGISTRY = {
   tiktok: createZernioAdapter({ id: 'tiktok', label: 'TikTok', description: 'Post videos and photos to TikTok.' }),
+  youtube: createZernioAdapter({
+    id: 'youtube',
+    label: 'YouTube',
+    description: 'Upload videos and Shorts to YouTube.',
+  }),
   x: createZernioAdapter({ id: 'x', label: 'X (Twitter)', description: 'Post updates to X.' }),
   instagram: createZernioAdapter({
     id: 'instagram',
@@ -73,7 +78,7 @@ const REGISTRY = {
 }
 
 /** Channels the scheduler publishes through an adapter (lib/publishers/index.js). */
-export const CONNECTOR_PUBLISH_CHANNELS = ['tiktok', 'x']
+export const CONNECTOR_PUBLISH_CHANNELS = ['tiktok', 'youtube', 'x']
 
 function isListed(adapter) {
   return !adapter.optional || ENABLE_OPTIONAL_CHANNELS

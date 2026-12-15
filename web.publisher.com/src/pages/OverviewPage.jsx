@@ -19,7 +19,7 @@ import PlatformIcon from '../components/PlatformIcon'
 const FOLLOW_UP_PAGE_SIZE = 6
 const POLL_MS = 15_000
 const NUDGE_LABELS = { follow_up: 'Follow up', final_call: 'Final note', reason: 'Check in' }
-const HERO_PLATFORMS = ['instagram', 'facebook', 'linkedin', 'threads', 'reddit', 'pinterest']
+const HERO_PLATFORMS = ['instagram', 'facebook', 'linkedin', 'youtube', 'threads', 'reddit', 'pinterest']
 
 function formatCompact(n) {
   const num = Number(n) || 0

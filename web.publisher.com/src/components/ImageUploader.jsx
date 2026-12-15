@@ -5,6 +5,7 @@ import PlatformIcon from './PlatformIcon'
 import ImageEditModal from './ImageEditModal'
 
 const ACCEPT = 'image/jpeg,image/png,image/gif,image/webp,video/mp4'
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024
 
 function MediaThumb({ item, selected, onSelect, onRemove }) {
   const label = item.index ?? '?'
@@ -121,17 +122,25 @@ export default function ImageUploader({
 
   const handleFiles = useCallback(
     (files) => {
-      const incoming = [...(files || [])].filter(
-        (f) => f.type.startsWith('image/') || f.type === 'video/mp4',
+      const list = [...(files || [])]
+      const tooBig = list.filter((f) => f.type === 'video/mp4' && f.size > MAX_VIDEO_BYTES)
+      const incoming = list.filter(
+        (f) =>
+          (f.type.startsWith('image/') || f.type === 'video/mp4') &&
+          !(f.type === 'video/mp4' && f.size > MAX_VIDEO_BYTES),
       )
+      if (tooBig.length) {
+        setLimitHint('Videos must be MP4 and at most 50 MB.')
+        setTimeout(() => setLimitHint(''), 4000)
+      }
       if (!incoming.length) return
       if (mediaItems.length + incoming.length > MAX_UPLOAD_IMAGES) {
-        setLimitHint(`Maximum ${MAX_UPLOAD_IMAGES} files — extra files were skipped.`)
+        setLimitHint(`Maximum ${MAX_UPLOAD_IMAGES} files - extra files were skipped.`)
         setTimeout(() => setLimitHint(''), 4000)
-      } else {
+      } else if (!tooBig.length) {
         setLimitHint('')
       }
-      addMediaFiles(files)
+      addMediaFiles(incoming)
     },
     [addMediaFiles, mediaItems.length],
   )
@@ -201,7 +210,7 @@ export default function ImageUploader({
           {dragOver ? 'Drop to upload' : 'Drop images here or click to browse'}
         </p>
         <p className="mt-1 text-center text-[11px] text-[#3a2424]">
-          Select multiple · JPG, PNG, GIF, WEBP, MP4 · up to {MAX_UPLOAD_IMAGES} files
+          Select multiple · JPG, PNG, GIF, WEBP, MP4 (max 50 MB) · up to {MAX_UPLOAD_IMAGES} files
         </p>
         {!atLimit && remaining < MAX_UPLOAD_IMAGES && mediaItems.length > 0 && (
           <p className="mt-1.5 text-[10px] font-medium text-[#6d0808]/90">
