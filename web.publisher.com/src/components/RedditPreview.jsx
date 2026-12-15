@@ -51,7 +51,7 @@ export default function RedditPreview({ enabled, body, poll, defaultCollapsed = 
           <span>Share</span>
         </div>
       </div>
-      <p className="mt-2 text-[10px] text-slate-500">
+      <p className="mt-2 text-[10px] text-[#3a2424]">
         {pollEnabled ? 'Poll post · single choice via Reddit API' : 'Self-post · title from first line · no hashtag block'}
       </p>
     </PreviewShell>
@@ -67,7 +67,7 @@ function PreviewShell({ title, collapsed, onToggle, disabled, children }) {
         className="flex w-full items-center justify-between px-3 py-2 text-left"
       >
         <span className="text-xs font-semibold text-[#2D0000]">{title}</span>
-        <span className="text-[10px] font-medium text-[#5a6258]">{collapsed ? 'Show' : 'Hide'}</span>
+        <span className="text-[10px] font-medium text-[#3a2424]">{collapsed ? 'Show' : 'Hide'}</span>
       </button>
       {!collapsed && !disabled && <div className="border-t border-[#757D6F]/20 px-3 pb-3 pt-2">{children}</div>}
     </div>

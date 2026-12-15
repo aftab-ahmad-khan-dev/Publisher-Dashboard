@@ -28,7 +28,7 @@ export function ScheduledPostListCard({ item, onPreview, onEdit, onDelete, style
           <p className="mt-3 text-sm font-medium text-white">
             {formatScheduledISO(item.scheduledAt, item.timezone)}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">{item.timezone}</p>
+          <p className="mt-1 text-xs text-[#3a2424]">{item.timezone}</p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
           <button

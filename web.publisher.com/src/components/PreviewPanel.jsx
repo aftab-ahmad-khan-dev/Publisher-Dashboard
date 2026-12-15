@@ -27,7 +27,7 @@ export default function PreviewPanel({ state, compact = false }) {
     <div className={compact ? 'space-y-2' : 'space-y-4'} key={previewKey}>
       <div className="shrink-0 rounded-xl border border-[#757D6F]/30 bg-[#F7F4EA] px-3 py-2">
         <h2 className="text-sm font-bold text-[#2D0000]">Live Preview</h2>
-        <p className="text-[10px] font-medium text-[#5a6258]">Tap platform to expand</p>
+        <p className="text-[10px] font-medium text-[#3a2424]">Tap platform to expand</p>
       </div>
 
       <InstagramPreview

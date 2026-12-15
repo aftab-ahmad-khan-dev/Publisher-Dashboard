@@ -48,6 +48,9 @@ export default function ComposerPanel({
   draftSaving,
   showQueue = true,
   queue = [],
+  hidePlatformSelector = false,
+  hidePublishControls = false,
+  platformSelectorId = 'compose-platforms',
 }) {
   const mediaRequiredWithoutImage = state.mediaItems?.length
     ? []
@@ -57,7 +60,11 @@ export default function ComposerPanel({
 
   return (
     <div className="space-y-4">
-      <PlatformSelector platforms={state.platforms} togglePlatform={togglePlatform} />
+      {!hidePlatformSelector && (
+        <div id={platformSelectorId} className="compose-platforms-inline scroll-mt-4">
+          <PlatformSelector platforms={state.platforms} togglePlatform={togglePlatform} />
+        </div>
+      )}
 
       {mediaRequiredWithoutImage.length > 0 && (
         <div className="notice-banner notice-banner--amber">
@@ -143,23 +150,27 @@ export default function ComposerPanel({
         toggleHashtagPlatform={toggleHashtagPlatform}
       />
 
-      <PublishControls
-        state={state}
-        status={publishStatus}
-        queue={queue}
-        setPublishMode={setPublishMode}
-        setScheduledAt={setScheduledAt}
-        setTimezone={setTimezone}
-        setScheduleByDay={setScheduleByDay}
-        setScheduleStartDate={setScheduleStartDate}
-        setScheduleDayNum={setScheduleDayNum}
-        publishNow={publishNow}
-        schedulePost={schedulePost}
-        onScheduleSuccess={onScheduleSuccess}
-        onSaveDraft={onSaveDraft}
-        editingDraftId={editingDraftId}
-        draftSaving={draftSaving}
-      />
+      {!hidePublishControls && (
+        <div id="compose-publish" className="compose-publish-inline scroll-mt-4">
+          <PublishControls
+            state={state}
+            status={publishStatus}
+            queue={queue}
+            setPublishMode={setPublishMode}
+            setScheduledAt={setScheduledAt}
+            setTimezone={setTimezone}
+            setScheduleByDay={setScheduleByDay}
+            setScheduleStartDate={setScheduleStartDate}
+            setScheduleDayNum={setScheduleDayNum}
+            publishNow={publishNow}
+            schedulePost={schedulePost}
+            onScheduleSuccess={onScheduleSuccess}
+            onSaveDraft={onSaveDraft}
+            editingDraftId={editingDraftId}
+            draftSaving={draftSaving}
+          />
+        </div>
+      )}
 
       {showQueue && queue.length > 0 && <ScheduleQueue queue={queue} />}
     </div>

@@ -38,7 +38,7 @@ export default function MarketingNav() {
                 key={label}
                 to={href}
                 className={`text-sm font-medium transition ${
-                  active ? 'text-[#6D0808]' : 'text-[#5a6258] hover:text-[#2D0000]'
+                  active ? 'text-[#6D0808]' : 'text-[#3a2424] hover:text-[#2D0000]'
                 }`}
               >
                 {label}
@@ -50,7 +50,7 @@ export default function MarketingNav() {
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <Link
             to="/sign-in"
-            className="hidden text-sm font-medium text-[#5a6258] hover:text-[#2D0000] sm:block"
+            className="hidden text-sm font-medium text-[#3a2424] hover:text-[#2D0000] sm:block"
           >
             Sign in
           </Link>
@@ -64,7 +64,7 @@ export default function MarketingNav() {
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
-            className="rounded-lg p-2 text-[#5a6258] ring-1 ring-[#757D6F]/30 lg:hidden"
+            className="rounded-lg p-2 text-[#3a2424] ring-1 ring-[#757D6F]/30 lg:hidden"
             aria-label="Toggle menu"
           >
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -84,7 +84,7 @@ export default function MarketingNav() {
                 to={href}
                 onClick={() => setOpen(false)}
                 className={`block py-2 text-sm font-medium ${
-                  active ? 'text-[#6D0808]' : 'text-[#5a6258] hover:text-[#2D0000]'
+                  active ? 'text-[#6D0808]' : 'text-[#3a2424] hover:text-[#2D0000]'
                 }`}
               >
                 {label}

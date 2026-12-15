@@ -113,7 +113,7 @@ export default function DateTimePicker({
             onChange={handleDateChange}
             className={`datetime-input peer w-full min-w-0 ${compact ? '!px-2 !py-1.5 !text-[11px]' : ''}`}
           />
-          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 peer-focus:text-indigo-400">
+          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[#3a2424] peer-focus:text-[#6d0808]">
             <CalendarIcon />
           </span>
         </div>
@@ -140,7 +140,7 @@ export default function DateTimePicker({
                   </option>
                 ))}
               </select>
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500">
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#3a2424]">
                 <ClockIcon />
               </span>
             </>
@@ -148,8 +148,8 @@ export default function DateTimePicker({
         </div>
       </div>
       {(hint || displayLabel) && (
-        <p className={`flex items-center gap-1.5 text-indigo-300/80 ${compact ? 'text-[9px]' : 'text-xs'}`}>
-          <span className="inline-block h-1 w-1 rounded-full bg-indigo-400" />
+        <p className={`flex items-center gap-1.5 text-[#6d0808]/80 ${compact ? 'text-[9px]' : 'text-xs'}`}>
+          <span className="inline-block h-1 w-1 rounded-full bg-[#6D0808]" />
           {hint || displayLabel}
         </p>
       )}

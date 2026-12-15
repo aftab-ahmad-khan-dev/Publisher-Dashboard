@@ -1,0 +1,63 @@
+{
+  "counts": {
+    "calls": 206,
+    "verdicts": 23,
+    "passed": 19,
+    "failed": 3,
+    "unknown": 1,
+    "refusals": 5,
+    "marks": 0,
+    "sessions": 0,
+    "tokensReturned": 59859,
+    "drivingMs": 1212350
+  },
+  "days": [
+    {
+      "date": "2026-12-15",
+      "counts": {
+        "calls": 206,
+        "verdicts": 23,
+        "passed": 19,
+        "failed": 3,
+        "unknown": 1,
+        "refusals": 5,
+        "marks": 0,
+        "sessions": 0,
+        "tokensReturned": 59859,
+        "drivingMs": 1212350
+      }
+    }
+  ],
+  "records": {
+    "longestRunMs": 0,
+    "bestVerdictDay": 23,
+    "bestDefectDay": 3,
+    "streakDays": 1,
+    "bestStreakDays": 1
+  },
+  "savings": {
+    "tokens": {
+      "value": 0,
+      "basis": "vs an agent reading the app through screenshots"
+    },
+    "minutes": {
+      "value": 23.5,
+      "basis": "vs checking each consequence by hand, plus one re-prompt cycle per defect caught"
+    }
+  },
+  "since": 1797279229049,
+  "defects": [
+    {
+      "at": 1797341184327,
+      "title": "the declared consequence did not hold"
+    },
+    {
+      "at": 1797340899716,
+      "title": "the declared consequence did not hold"
+    },
+    {
+      "at": 1797338369950,
+      "title": "the declared consequence did not hold"
+    }
+  ]
+}

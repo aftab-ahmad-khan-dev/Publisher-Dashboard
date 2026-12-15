@@ -48,7 +48,7 @@ export default function ScheduleQueue({ queue }) {
                   </span>
                 ))}
               </div>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-[#3a2424]">
                 {formatScheduled(item.scheduledAt, item.timezone)}
               </span>
             </div>

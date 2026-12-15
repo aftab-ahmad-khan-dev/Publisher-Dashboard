@@ -11,7 +11,7 @@ const subscriptionSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['unpaid', 'pending', 'active', 'rejected'],
+      enum: ['unpaid', 'pending', 'active', 'rejected', 'cancelled'],
       default: 'unpaid',
     },
     activatedAt: { type: Date, default: null },

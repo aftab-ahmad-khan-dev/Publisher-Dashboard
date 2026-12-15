@@ -43,8 +43,9 @@ import { SIGNATURE } from '../lib/emailTemplates'
 import LeadSourcePanel from '../components/email/LeadSourcePanel'
 import TemplateLibraryPanel from '../components/email/TemplateLibraryPanel'
 import MailboxShell from '../components/email/MailboxShell'
+import MailInboxReportBand from '../components/email/MailInboxReportBand'
 import ConfirmDialog from '../components/ConfirmDialog'
-import PageShell, { PageScroll } from '../components/PageShell'
+import PageShell, { PageScroll, KpiRow, KpiCard } from '../components/PageShell'
 import PageHeader from '../components/PageHeader'
 import DateTimePicker from '../components/DateTimePicker'
 import { toDatetimeLocalValue, datetimeLocalToISO, parseDatetimeLocal } from '../lib/scheduleUtils'
@@ -86,21 +87,21 @@ const MEETING_STATUSES = [
 
 function StatusChip({ status }) {
   const styles = {
-    queued: 'bg-[#EEEAD7] text-[#757D6F] ring-1 ring-[#757D6F]/25',
+    queued: 'bg-[#EEEAD7] text-[#3a2424] ring-1 ring-[#757D6F]/25',
     sending: 'bg-amber-100 text-amber-900 ring-1 ring-amber-200',
     sent: 'bg-[#F7F4EA] text-[#2D0000] ring-1 ring-[#757D6F]/20',
     opened: 'bg-[#6D0808]/10 text-[#6D0808] ring-1 ring-[#6D0808]/20',
     clicked: 'bg-[#6D0808]/15 text-[#6D0808] ring-1 ring-[#6D0808]/25',
     failed: 'bg-rose-50 text-rose-800 ring-1 ring-rose-200',
-    cancelled: 'bg-[#EEEAD7] text-[#757D6F] ring-1 ring-[#757D6F]/20',
+    cancelled: 'bg-[#EEEAD7] text-[#3a2424] ring-1 ring-[#757D6F]/20',
     paused: 'bg-amber-100 text-amber-900 ring-1 ring-amber-200',
-    draft: 'bg-[#EEEAD7] text-[#757D6F] ring-1 ring-[#757D6F]/25',
+    draft: 'bg-[#EEEAD7] text-[#3a2424] ring-1 ring-[#757D6F]/25',
     completed: 'bg-[#6D0808]/10 text-[#6D0808] ring-1 ring-[#6D0808]/20',
     invited: 'bg-[#F7F4EA] text-[#2D0000] ring-1 ring-[#757D6F]/20',
     link_clicked: 'bg-[#6D0808]/10 text-[#6D0808] ring-1 ring-[#6D0808]/20',
     scheduled: 'bg-[#6D0808]/10 text-[#6D0808] ring-1 ring-[#6D0808]/20',
     no_show: 'bg-rose-50 text-rose-800 ring-1 ring-rose-200',
-    none: 'bg-[#EEEAD7] text-[#757D6F] ring-1 ring-[#757D6F]/20',
+    none: 'bg-[#EEEAD7] text-[#3a2424] ring-1 ring-[#757D6F]/20',
   }
   return (
     <span
@@ -128,16 +129,16 @@ function DailyCapBar({ sent = 0, cap = 200, compact = false }) {
     >
       <div className="mb-1.5 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className={`text-[11px] font-medium ${full ? 'text-amber-200' : 'text-zinc-400'}`}>
+          <p className={`text-[11px] font-medium ${full ? 'text-amber-200' : 'text-[#3a2424]'}`}>
             Daily send limit
           </p>
-          {!compact && <p className="mt-0.5 text-[10px] text-zinc-500">Rolling last 24 hours</p>}
+          {!compact && <p className="mt-0.5 text-[10px] text-[#3a2424]">Rolling last 24 hours</p>}
         </div>
         <p className="text-sm font-semibold tabular-nums text-zinc-100">
           {used.toLocaleString()}
-          <span className="text-zinc-500"> / </span>
+          <span className="text-[#3a2424]"> / </span>
           <span className={full ? 'text-amber-200' : 'text-zinc-300'}>{limit.toLocaleString()}</span>
-          <span className="ml-1.5 text-[10px] font-medium text-zinc-500">{pct}%</span>
+          <span className="ml-1.5 text-[10px] font-medium text-[#3a2424]">{pct}%</span>
         </p>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
@@ -153,7 +154,7 @@ function DailyCapBar({ sent = 0, cap = 200, compact = false }) {
           Cap reached — sending pauses until the 24h window frees slots.
         </p>
       ) : (
-        <p className="mt-1.5 text-[10px] text-zinc-500">
+        <p className="mt-1.5 text-[10px] text-[#3a2424]">
           {(limit - used).toLocaleString()} remaining today
         </p>
       )}
@@ -323,13 +324,13 @@ function MeetingBookingBlock({
         }`}
       >
         <div className="min-w-0 rounded-lg border border-white/[0.08] bg-white/[0.02] px-2.5 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#3a2424]">
             When
           </p>
           {hasLeadBooking ? (
             <div className="mt-1 space-y-1.5">
               <div>
-                <p className="text-[9px] font-medium text-zinc-500">
+                <p className="text-[9px] font-medium text-[#3a2424]">
                   Lead{eventTz ? ` · ${eventTz.replace(/_/g, ' ')}` : ''}
                 </p>
                 <p className="text-[11px] font-semibold leading-snug text-zinc-200">
@@ -338,20 +339,20 @@ function MeetingBookingBlock({
               </div>
               {myWhen ? (
                 <div className="border-t border-white/[0.06] pt-1.5">
-                  <p className="text-[9px] font-medium text-zinc-500">
+                  <p className="text-[9px] font-medium text-[#3a2424]">
                     You{myTz ? ` · ${myTz.replace(/_/g, ' ')}` : ''}
                   </p>
                   <p className="text-[11px] font-semibold leading-snug text-zinc-300">
                     {myWhen}
                   </p>
                   {sameZone ? (
-                    <p className="mt-0.5 text-[9px] text-zinc-500">Same as lead</p>
+                    <p className="mt-0.5 text-[9px] text-[#3a2424]">Same as lead</p>
                   ) : null}
                 </div>
               ) : null}
             </div>
           ) : (
-            <p className="mt-0.5 text-[11px] text-zinc-500">Not booked yet</p>
+            <p className="mt-0.5 text-[11px] text-[#3a2424]">Not booked yet</p>
           )}
         </div>
 
@@ -379,16 +380,16 @@ function MeetingBookingBlock({
                 Open link
               </a>
             ) : (
-              <p className="text-[11px] text-zinc-500">No Meet link yet</p>
+              <p className="text-[11px] text-[#3a2424]">No Meet link yet</p>
             )}
           </div>
         </div>
 
         <div className="min-w-0 overflow-hidden rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#3a2424]">
             {hasLeadBooking ? 'Admin invite' : 'Create invite'}
           </p>
-          <p className="mt-0.5 mb-1 text-[9px] leading-snug text-zinc-500">
+          <p className="mt-0.5 mb-1 text-[9px] leading-snug text-[#3a2424]">
             {hasLeadBooking ? 'Only if you need a new Meet' : 'Pick date/time for Meet'}
           </p>
           <DateTimePicker
@@ -485,7 +486,7 @@ export default function EmailPage() {
   const [meetingsSearch, setMeetingsSearch] = useState('')
   const [meetingsStatusFilter, setMeetingsStatusFilter] = useState('scheduled')
 
-  const [folder, setFolder] = useState('sent')
+  const [folder, setFolder] = useState('inbox')
   const [mailboxQuery, setMailboxQuery] = useState('')
   const [mailboxSearch, setMailboxSearch] = useState('')
   const [mailboxMeetingFilter, setMailboxMeetingFilter] = useState('all')
@@ -624,7 +625,7 @@ export default function EmailPage() {
     if (!live) return
     try {
       const data = await fetchEmailMailbox({
-        folder,
+        folder: folder === 'inbox' ? 'all' : folder,
         q: mailboxSearch || undefined,
         meetingStatus:
           mailboxMeetingFilter !== 'all' ? mailboxMeetingFilter : undefined,
@@ -632,7 +633,8 @@ export default function EmailPage() {
         limit: mailboxPageSize,
       })
       setMessages(data.recipients || [])
-      setFolderCounts(data.folderCounts || {})
+      const counts = data.folderCounts || {}
+      setFolderCounts({ ...counts, inbox: counts.inbox ?? counts.all ?? 0 })
       setSent24h(data.sent24h || 0)
       setMailboxTotal(data.total ?? (data.recipients || []).length)
       setMailboxTotalPages(data.totalPages || 1)
@@ -1437,6 +1439,18 @@ export default function EmailPage() {
   )
   const showCampaignBuckets = campaignStatusFilter === 'all'
 
+  const campaignKpis = useMemo(() => {
+    const totalOpens = campaigns.reduce((n, c) => n + (c.stats?.opened || 0), 0)
+    const totalClicks = campaigns.reduce((n, c) => n + (c.stats?.clicked || 0), 0)
+    return {
+      total: campaigns.length,
+      active: activeCampaigns.length,
+      recent: recentCampaigns.length,
+      totalOpens,
+      totalClicks,
+    }
+  }, [campaigns, activeCampaigns.length, recentCampaigns.length])
+
   return (
     <PageShell>
       <PageHeader
@@ -1476,6 +1490,14 @@ export default function EmailPage() {
 
       {/* ─── Native Mail Box ─── */}
       {tab === 'mailbox' && (
+        <div className="mail-workspace">
+        <MailInboxReportBand
+          sent={folderCounts.sent || 0}
+          opened={folderCounts.opened || 0}
+          clicked={campaignKpis.totalClicks}
+          meetings={meetingsBookedCount || processedCounts.meetingsBooked || 0}
+          messages={messages}
+        />
         <MailboxShell
           live={live}
           folder={folder}
@@ -1566,6 +1588,7 @@ export default function EmailPage() {
             }
           }}
         />
+        </div>
       )}
 
       {/* ─── Template library ─── */}
@@ -1582,13 +1605,24 @@ export default function EmailPage() {
       {/* ─── Campaigns tab ─── */}
       {tab === 'campaigns' && (
         <PageScroll className="pb-8">
+        <KpiRow className="mb-4">
+          <KpiCard label="Campaigns" value={campaignKpis.total} hint={`${campaignKpis.active} active`} />
+          <KpiCard
+            label="Sent (24h)"
+            value={sent24h}
+            hint={`Cap ${dailyCap}`}
+            tone="accent"
+          />
+          <KpiCard label="Opens" value={campaignKpis.totalOpens} tone="soft" />
+          <KpiCard label="Clicks" value={campaignKpis.totalClicks} />
+        </KpiRow>
         <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="space-y-4">
             <section className="saas-content-card p-4 saas-panel">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-white">Lead source</h3>
-                  <p className="mt-0.5 text-[11px] text-zinc-500">
+                  <p className="mt-0.5 text-[11px] text-[#3a2424]">
                     Choose Excel file or paste an Excel / Google Sheets link, then start the campaign.
                   </p>
                 </div>
@@ -1601,7 +1635,7 @@ export default function EmailPage() {
                       className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold capitalize ${
                         mode === m
                           ? 'bg-zinc-100/25 text-zinc-200'
-                          : 'bg-white/[0.04] text-zinc-500'
+                          : 'bg-white/[0.04] text-[#3a2424]'
                       }`}
                     >
                       {m}
@@ -1656,10 +1690,10 @@ export default function EmailPage() {
               <div className="mb-3 space-y-3">
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <p className="text-[11px] font-medium text-zinc-400">Category</p>
+                    <p className="text-[11px] font-medium text-[#3a2424]">Category</p>
                     <button
                       type="button"
-                      className="text-[11px] font-medium text-zinc-400 hover:text-white"
+                      className="text-[11px] font-medium text-[#3a2424] hover:text-white"
                       onClick={() => setTab('templates')}
                     >
                       Manage templates
@@ -1672,7 +1706,7 @@ export default function EmailPage() {
                       className={`rounded-md px-3 py-1.5 text-xs font-medium ${
                         templateCategory === 'all'
                           ? 'bg-white/[0.1] text-white ring-1 ring-white/15'
-                          : 'bg-white/[0.04] text-zinc-400 hover:text-zinc-200'
+                          : 'bg-white/[0.04] text-[#3a2424] hover:text-zinc-200'
                       }`}
                     >
                       All
@@ -1685,7 +1719,7 @@ export default function EmailPage() {
                         className={`rounded-md px-3 py-1.5 text-xs font-medium ${
                           templateCategory === c
                             ? 'bg-white/[0.1] text-white ring-1 ring-white/15'
-                            : 'bg-white/[0.04] text-zinc-400 hover:text-zinc-200'
+                            : 'bg-white/[0.04] text-[#3a2424] hover:text-zinc-200'
                         }`}
                       >
                         {c}
@@ -1695,12 +1729,12 @@ export default function EmailPage() {
                 </div>
 
                 <div>
-                  <p className="mb-1.5 text-[11px] font-medium text-zinc-400">
+                  <p className="mb-1.5 text-[11px] font-medium text-[#3a2424]">
                     Template · {typeLabel}
                   </p>
                   {templateList.length === 0 ? (
                     <div className="rounded-md border border-dashed border-white/[0.08] px-3 py-4 text-center">
-                      <p className="text-xs text-zinc-500">No templates in this category yet.</p>
+                      <p className="text-xs text-[#3a2424]">No templates in this category yet.</p>
                       <button
                         type="button"
                         className="btn-secondary mt-2 px-3 py-1.5 text-xs"
@@ -1719,7 +1753,7 @@ export default function EmailPage() {
                           className={`rounded-md px-3 py-1.5 text-xs font-medium ${
                             templateId === t.id
                               ? 'bg-white/[0.1] text-white ring-1 ring-white/15'
-                              : 'bg-white/[0.04] text-zinc-400 hover:text-zinc-200'
+                              : 'bg-white/[0.04] text-[#3a2424] hover:text-zinc-200'
                           }`}
                         >
                           {t.name}
@@ -1730,7 +1764,7 @@ export default function EmailPage() {
                 </div>
 
                 <div>
-                  <p className="mb-1.5 text-[11px] font-semibold text-[#5a6258]">
+                  <p className="mb-1.5 text-[11px] font-semibold text-[#3a2424]">
                     When to send
                   </p>
                   <div className="mb-2 flex flex-wrap gap-1.5">
@@ -1777,7 +1811,7 @@ export default function EmailPage() {
               </div>
 
               <div className="mb-3">
-                <label className="mb-1 block text-[11px] font-medium text-zinc-400">
+                <label className="mb-1 block text-[11px] font-medium text-[#3a2424]">
                   Meeting booking link
                   {String(templateType).toLowerCase() === 'product'
                     ? ' (from workspace)'
@@ -1796,7 +1830,7 @@ export default function EmailPage() {
                     </a>
                     <button
                       type="button"
-                      className="mt-1.5 text-[11px] font-medium text-zinc-400 hover:text-white"
+                      className="mt-1.5 text-[11px] font-medium text-[#3a2424] hover:text-white"
                       onClick={() => setTab('meetings')}
                     >
                       Change in Meetings →
@@ -1823,7 +1857,7 @@ export default function EmailPage() {
                 <div className="mb-3 space-y-2">
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div>
-                      <label className="mb-1 block text-[11px] text-zinc-400">
+                      <label className="mb-1 block text-[11px] text-[#3a2424]">
                         Rest every (emails)
                       </label>
                       <input
@@ -1836,7 +1870,7 @@ export default function EmailPage() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] text-zinc-400">
+                      <label className="mb-1 block text-[11px] text-[#3a2424]">
                         Rest duration (min)
                       </label>
                       <input
@@ -1849,7 +1883,7 @@ export default function EmailPage() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] text-zinc-400">Max / 24h</label>
+                      <label className="mb-1 block text-[11px] text-[#3a2424]">Max / 24h</label>
                       <input
                         type="number"
                         min={1}
@@ -1865,7 +1899,7 @@ export default function EmailPage() {
                       </div>
                     </div>
                     <div className="flex items-end">
-                      <p className="text-[11px] text-zinc-500">
+                      <p className="text-[11px] text-[#3a2424]">
                         Est. {estFinish || '—'} · {leadPayload?.leads?.length || 0} leads
                       </p>
                     </div>
@@ -1894,7 +1928,7 @@ export default function EmailPage() {
               />
 
               {isLocalApi() && (
-                <p className="mt-2 text-[11px] text-zinc-500">
+                <p className="mt-2 text-[11px] text-[#3a2424]">
                   Open/click tracking needs a public API_PUBLIC_URL in production.
                 </p>
               )}
@@ -1915,7 +1949,7 @@ export default function EmailPage() {
                       : 'Start campaign'}
                 </button>
                 {!mailReady && (
-                  <Link to="/api-config" className="btn-secondary px-3 py-2 text-xs">
+                  <Link to="/connect" className="btn-secondary px-3 py-2 text-xs">
                     Fix mail setup
                   </Link>
                 )}
@@ -1971,11 +2005,11 @@ export default function EmailPage() {
 
               {showCampaignBuckets ? (
                 <>
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#3a2424]">
                     Active
                   </p>
                   {activeCampaigns.length === 0 && (
-                    <p className="text-xs text-zinc-500">No running campaigns. Start one from the left.</p>
+                    <p className="text-xs text-[#3a2424]">No running campaigns. Start one from the left.</p>
                   )}
                 </>
               ) : null}
@@ -1989,10 +2023,10 @@ export default function EmailPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-white">{c.name}</p>
-                        <p className="truncate text-[11px] text-zinc-500">{c.subject}</p>
+                        <p className="truncate text-[11px] text-[#3a2424]">{c.subject}</p>
                         <div className="mt-1 flex flex-wrap items-center gap-2">
                           <StatusChip status={c.status} />
-                          <span className="text-[10px] text-zinc-500">
+                          <span className="text-[10px] text-[#3a2424]">
                             {c.stats?.sent || 0}/{c.stats?.total || 0} sent · {c.stats?.opened || 0}{' '}
                             opens · {c.stats?.clicked || 0} clicks
                           </span>
@@ -2112,13 +2146,13 @@ export default function EmailPage() {
                   </div>
                 ))}
                 {!showCampaignBuckets && campaigns.length === 0 && (
-                  <p className="text-xs text-zinc-500">No campaigns match this filter.</p>
+                  <p className="text-xs text-[#3a2424]">No campaigns match this filter.</p>
                 )}
               </div>
 
               {showCampaignBuckets && recentCampaigns.length > 0 && (
                 <div className="mt-4 border-t border-white/[0.06] pt-3">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#3a2424]">
                     Recent
                   </p>
                   <div className="max-h-48 space-y-1.5 overflow-y-auto">
@@ -2127,7 +2161,7 @@ export default function EmailPage() {
                         key={c.id}
                         className="flex items-center justify-between gap-2 text-[11px]"
                       >
-                        <span className="truncate text-zinc-400">{c.name}</span>
+                        <span className="truncate text-[#3a2424]">{c.name}</span>
                         <StatusChip status={c.status} />
                       </div>
                     ))}
@@ -2137,7 +2171,7 @@ export default function EmailPage() {
             </section>
 
             <section className="saas-content-card p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-[#3a2424]">
                 Preview
               </p>
               <p className="mt-1 text-sm font-medium text-white">{previewMerge.subject}</p>
@@ -2151,7 +2185,7 @@ export default function EmailPage() {
                   />
                 </div>
               ) : (
-                <pre className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap text-xs text-zinc-400">
+                <pre className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap text-xs text-[#3a2424]">
                   {previewMerge.body}
                 </pre>
               )}
@@ -2172,17 +2206,17 @@ export default function EmailPage() {
             className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5"
             title="Emails already sent (or failed) out of all recipients in campaigns"
           >
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-[#3a2424]">
               People who engaged
             </p>
             <p className="mt-0.5 text-lg font-semibold text-white tabular-nums">
               {processedCounts.processed.toLocaleString()}
-              <span className="text-zinc-500"> / </span>
+              <span className="text-[#3a2424]"> / </span>
               <span className="text-zinc-300">
                 {processedCounts.total.toLocaleString()}
               </span>
             </p>
-            <p className="mt-0.5 text-[10px] text-zinc-500">
+            <p className="mt-0.5 text-[10px] text-[#3a2424]">
               sent of total recipients
             </p>
           </div>
@@ -2190,7 +2224,7 @@ export default function EmailPage() {
             className="rounded-xl border border-white/[0.08] bg-transparent px-3 py-2.5"
             title="Leads who booked a meeting from campaign emails"
           >
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-[#3a2424]">
               Meetings booked
             </p>
             <p className="mt-0.5 text-lg font-semibold text-zinc-200 tabular-nums">
@@ -2201,16 +2235,16 @@ export default function EmailPage() {
             className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5 sm:col-span-2"
             title="Rows matching your current search and filters"
           >
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-[#3a2424]">
               Showing (filtered)
             </p>
             <p className="mt-0.5 text-lg font-semibold text-zinc-200 tabular-nums">
               {processedCounts.filtered.toLocaleString()}
-              <span className="ml-1 text-xs font-normal text-zinc-500">
+              <span className="ml-1 text-xs font-normal text-[#3a2424]">
                 · page {processedPage}/{processedTotalPages}
               </span>
             </p>
-            <p className="mt-0.5 text-[10px] text-zinc-500">
+            <p className="mt-0.5 text-[10px] text-[#3a2424]">
               Auto notes: Last chance {nudgeFinalCallHours}h → Check in +
               {nudgeReasonHours}h → Gentle nudge +{nudgeFollowUpHours}h if status unchanged
             </p>
@@ -2258,7 +2292,7 @@ export default function EmailPage() {
           <div className="space-y-2">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div>
-                <label className="mb-1 block text-[11px] text-zinc-400">
+                <label className="mb-1 block text-[11px] text-[#3a2424]">
                   Last chance (hours)
                 </label>
                 <input
@@ -2273,7 +2307,7 @@ export default function EmailPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-zinc-400">
+                <label className="mb-1 block text-[11px] text-[#3a2424]">
                   Check in after (hours)
                 </label>
                 <input
@@ -2286,7 +2320,7 @@ export default function EmailPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-zinc-400">
+                <label className="mb-1 block text-[11px] text-[#3a2424]">
                   Gentle nudge after (hours)
                 </label>
                 <input
@@ -2406,7 +2440,7 @@ export default function EmailPage() {
                 </label>
                 {selectedCount > 0 && (
                   <>
-                    <span className="text-[10px] text-zinc-400">{selectedCount} selected</span>
+                    <span className="text-[10px] text-[#3a2424]">{selectedCount} selected</span>
                     <button
                       type="button"
                       className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-[10px] font-semibold text-amber-200 disabled:opacity-50"
@@ -2435,7 +2469,7 @@ export default function EmailPage() {
                 )}
                 <button
                   type="button"
-                  className="rounded-lg border border-white/10 px-2.5 py-1 text-[10px] font-semibold text-zinc-400 hover:bg-white/[0.06]"
+                  className="rounded-lg border border-white/10 px-2.5 py-1 text-[10px] font-semibold text-[#3a2424] hover:bg-white/[0.06]"
                   onClick={exitSelectMode}
                 >
                   Done
@@ -2445,7 +2479,7 @@ export default function EmailPage() {
           </div>
           <div>
               {filteredProcessed.length === 0 ? (
-              <p className="px-4 py-8 text-center text-xs text-zinc-500 md:hidden">
+              <p className="px-4 py-8 text-center text-xs text-[#3a2424] md:hidden">
                 No processed mail yet. Start a campaign from the Campaigns tab.
               </p>
             ) : (
@@ -2527,7 +2561,7 @@ export default function EmailPage() {
                         </span>
                       </div>
                       {(r.lastNudgeType || r.nudgeAutoStopped) && (
-                        <p className="mt-1 text-[10px] text-zinc-500">
+                        <p className="mt-1 text-[10px] text-[#3a2424]">
                           {r.nudgeAutoStopped
                             ? 'Auto nudges stopped'
                             : `Last auto/manual: ${r.lastNudgeType.replace(/_/g, ' ')}`}
@@ -2559,7 +2593,7 @@ export default function EmailPage() {
                             </button>
                             <button
                               type="button"
-                              className="has-tip rounded-lg bg-violet-500/15 px-2.5 py-1 text-[10px] font-semibold text-violet-200 disabled:opacity-50"
+                              className="has-tip rounded-lg bg-[#6d0808]/12 px-2.5 py-1 text-[10px] font-semibold text-[#6d0808] disabled:opacity-50"
                               disabled={Boolean(nudgeBusyId)}
                               aria-label={NUDGE_TOOLTIPS.final_call}
                               data-tip={NUDGE_TOOLTIPS.final_call}
@@ -2610,7 +2644,7 @@ export default function EmailPage() {
                   <tr>
                     <td
                       colSpan={selectMode ? 11 : 10}
-                      className="px-3 py-8 text-center text-zinc-500"
+                      className="px-3 py-8 text-center text-[#3a2424]"
                     >
                       No processed mail yet. Start a campaign from the Campaigns tab.
                     </td>
@@ -2642,8 +2676,8 @@ export default function EmailPage() {
                         </td>
                       )}
                       <td className="px-3 py-2 font-medium text-zinc-200">{displayName}</td>
-                      <td className="px-3 py-2 text-zinc-400">{r.email}</td>
-                      <td className="px-3 py-2 text-zinc-400">
+                      <td className="px-3 py-2 text-[#3a2424]">{r.email}</td>
+                      <td className="px-3 py-2 text-[#3a2424]">
                         {r.company || r.mergeData?.company || '—'}
                       </td>
                       <td className="max-w-[200px] px-3 py-2">
@@ -2706,7 +2740,7 @@ export default function EmailPage() {
                           </p>
                         ) : null}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2 text-zinc-500">
+                      <td className="whitespace-nowrap px-3 py-2 text-[#3a2424]">
                         {fmtTime(r.sentAt)}
                       </td>
                       <td className="px-3 py-2">
@@ -2736,7 +2770,7 @@ export default function EmailPage() {
                               </button>
                               <button
                                 type="button"
-                                className="has-tip rounded-lg bg-violet-500/15 px-2 py-1 text-[10px] font-semibold text-violet-200 hover:bg-violet-500/25 disabled:opacity-50"
+                                className="has-tip rounded-lg bg-[#6d0808]/12 px-2 py-1 text-[10px] font-semibold text-[#6d0808] hover:bg-[#6d0808]/20 disabled:opacity-50"
                                 disabled={Boolean(nudgeBusyId)}
                                 aria-label={NUDGE_TOOLTIPS.final_call}
                                 data-tip={NUDGE_TOOLTIPS.final_call}
@@ -2831,7 +2865,7 @@ export default function EmailPage() {
             </table>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-4 py-3">
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-[#3a2424]">
               Page {processedPage} of {processedTotalPages} · {processedCounts.filtered} matching
             </p>
             <div className="flex items-center gap-2">
@@ -2866,7 +2900,7 @@ export default function EmailPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-white">Google Calendar</h3>
-                <p className="mt-1 text-xs text-zinc-500">
+                <p className="mt-1 text-xs text-[#3a2424]">
                   Connect once, save your booking page once, then sync Meet invites automatically.
                 </p>
               </div>
@@ -2877,10 +2911,10 @@ export default function EmailPage() {
                   </span>
                 ) : (
                   <Link
-                    to="/api-config"
+                    to="/connect"
                     className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/15"
                   >
-                    Connect in Integrations →
+                    Connect on Connect page →
                   </Link>
                 )}
                 <button
@@ -2897,14 +2931,14 @@ export default function EmailPage() {
             {calendarAuthBroken && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
                 <span>Google Calendar auth expired. Reconnect Gmail and accept Calendar permissions.</span>
-                <Link to="/api-config" className="font-semibold text-amber-50 underline">
+                <Link to="/connect" className="font-semibold text-amber-50 underline">
                   Reconnect Gmail →
                 </Link>
               </div>
             )}
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-400">
+              <label className="mb-1 block text-[11px] font-medium text-[#3a2424]">
                 Workspace booking URL (saved once for all campaigns)
               </label>
               <div className="flex flex-wrap gap-2">
@@ -2975,9 +3009,9 @@ export default function EmailPage() {
                 </div>
               </details>
               <p className="mt-1.5 text-[10px] text-zinc-600">
-                Paste the <span className="font-semibold text-zinc-400">public booking page</span>{' '}
+                Paste the <span className="font-semibold text-[#3a2424]">public booking page</span>{' '}
                 link (Share → Booking page / calendar.app.google/…). Do{' '}
-                <span className="font-semibold text-zinc-400">not</span> paste the Appointment
+                <span className="font-semibold text-[#3a2424]">not</span> paste the Appointment
                 schedules admin URL (/r/appointment) — guests get Google’s error page and cannot
                 book. Every campaign reuses this link.
               </p>
@@ -2988,7 +3022,7 @@ export default function EmailPage() {
             <div className="saas-toolbar justify-between">
               <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-white">Scheduled & meeting pipeline</h3>
-                <p className="mt-0.5 text-[11px] text-zinc-500">
+                <p className="mt-0.5 text-[11px] text-[#3a2424]">
                   {meetingsBookedCount} booked · {meetingsTotal} in pipeline · page {meetingsPage}/
                   {meetingsTotalPages}
                 </p>
@@ -3092,7 +3126,7 @@ export default function EmailPage() {
 
             <div>
               {meetings.length === 0 ? (
-                <p className="px-4 py-8 text-center text-xs text-zinc-500">
+                <p className="px-4 py-8 text-center text-xs text-[#3a2424]">
                   No meeting activity yet. Open this tab to sync Calendar bookings, or tap Refresh +
                   sync.
                 </p>
@@ -3233,7 +3267,7 @@ export default function EmailPage() {
                 <tbody>
                   {meetings.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-3 py-8 text-center text-zinc-500">
+                      <td colSpan={6} className="px-3 py-8 text-center text-[#3a2424]">
                         No meeting activity yet. Open this tab to sync Calendar bookings, or click Sync now.
                       </td>
                     </tr>
@@ -3263,10 +3297,10 @@ export default function EmailPage() {
                       </td>
                       <td className="px-3 py-2">
                         <p className="font-medium text-zinc-200">{m.name || '—'}</p>
-                        <p className="text-zinc-500">{m.email}</p>
+                        <p className="text-[#3a2424]">{m.email}</p>
                       </td>
-                      <td className="px-3 py-2 text-zinc-400">{m.company || '—'}</td>
-                      <td className="max-w-[120px] truncate px-3 py-2 text-zinc-500">
+                      <td className="px-3 py-2 text-[#3a2424]">{m.company || '—'}</td>
+                      <td className="max-w-[120px] truncate px-3 py-2 text-[#3a2424]">
                         {m.campaignName || '—'}
                       </td>
                       <td className="px-3 py-2">
@@ -3337,7 +3371,7 @@ export default function EmailPage() {
               </table>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-4 py-3">
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-[#3a2424]">
                 Page {meetingsPage} of {meetingsTotalPages} · {meetingsTotal} matching ·{' '}
                 {meetingsPageSize} per page
               </p>

@@ -103,7 +103,7 @@ export default function ImageEditModal({ file, previewUrl, onClose, onApply }) {
       <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0c1220] shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
           <h3 className="font-display text-base font-bold text-white">Edit image</h3>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-white">
+          <button type="button" onClick={onClose} className="text-[#3a2424] hover:text-white">
             Close
           </button>
         </div>
@@ -114,7 +114,7 @@ export default function ImageEditModal({ file, previewUrl, onClose, onApply }) {
           </div>
 
           <div className="mt-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Size / crop</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#3a2424]">Size / crop</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {PRESETS.map((p) => (
                 <button
@@ -123,8 +123,8 @@ export default function ImageEditModal({ file, previewUrl, onClose, onApply }) {
                   onClick={() => setPreset(p.id)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
                     preset === p.id
-                      ? 'bg-indigo-500/25 text-indigo-200 ring-1 ring-indigo-500/40'
-                      : 'bg-white/[0.05] text-slate-400 hover:text-white'
+                      ? 'bg-[#6d0808]/20 text-[#6d0808] ring-1 ring-[#6d0808]/40'
+                      : 'bg-white/[0.05] text-[#3a2424] hover:text-white'
                   }`}
                 >
                   {p.label}
@@ -141,7 +141,7 @@ export default function ImageEditModal({ file, previewUrl, onClose, onApply }) {
               ['Saturate', saturate, setSaturate, 0, 200],
               ['Grayscale', grayscale, setGrayscale, 0, 100],
             ].map(([label, value, setValue, min, max]) => (
-              <label key={label} className="text-xs text-slate-400">
+              <label key={label} className="text-xs text-[#3a2424]">
                 {label}: {value}
                 <input
                   type="range"
@@ -168,7 +168,7 @@ export default function ImageEditModal({ file, previewUrl, onClose, onApply }) {
             type="button"
             disabled={busy}
             onClick={handleApply}
-            className="rounded-full bg-gradient-to-r from-sky-500 to-indigo-600 px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
+            className="rounded-full bg-gradient-to-r from-sky-500 to-[#2D0000] px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
           >
             {busy ? 'Saving…' : 'Apply'}
           </button>

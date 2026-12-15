@@ -1,14 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
-import PageShell, { PageScroll } from '../components/PageShell'
+import PageShell, { PageScroll, ContentCard, SectionTitle } from '../components/PageShell'
+import {
+  BillingKpis,
+  BillingUsageCard,
+  BillingFeaturesCard,
+  BillingBankMethodCard,
+  BillingInvoicesTable,
+  BillingPlanCards,
+  BillingSettingsCard,
+} from '../components/billing/BillingOverview'
+import BillingPayPanel from '../components/billing/BillingPayPanel'
 import { useAppData } from '../contexts/AppDataContext'
 import { useAuth } from '../contexts/AuthContext'
 import {
-  activateBillingPayment,
   fetchBillingBanks,
   fetchBillingPayments,
-  rejectBillingPayment,
   submitBillingPayment,
   uploadBillingReceipt,
 } from '../lib/backendApi'
@@ -16,32 +24,29 @@ import { compressImageFileForUpload } from '../lib/bulkParse'
 import { PLAN_META } from '../lib/plans'
 import { showToast } from '../lib/toast'
 import { isPlatformAdmin } from '../lib/admin'
+import { fetchAiCredits } from '../lib/aiApi'
+import { getConnectionSummary } from '../lib/connections'
+import { FOCUS_RING } from '../components/admin/adminUi'
 
 const PLAN_ORDER = ['starter', 'growth', 'pro']
-
-function formatWhen(iso) {
-  if (!iso) return '—'
-  try {
-    return new Date(iso).toLocaleString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    })
-  } catch {
-    return '—'
-  }
-}
+const TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'usage', label: 'Plan & Usage' },
+  { id: 'invoices', label: 'Invoices' },
+  { id: 'methods', label: 'Payment Methods' },
+  { id: 'settings', label: 'Billing Settings' },
+]
 
 export default function BillingPage() {
   const { user } = useAuth()
-  const { subscription, refreshSubscription } = useAppData()
+  const { subscription, refreshSubscription, drafts, published, queue, apiConfig } = useAppData()
   const [searchParams] = useSearchParams()
   const initialPlan = searchParams.get('plan')
 
   const [banks, setBanks] = useState([])
+  const [banksLoaded, setBanksLoaded] = useState(false)
   const [payments, setPayments] = useState([])
+  const [credits, setCredits] = useState(null)
   const [planRequested, setPlanRequested] = useState(
     PLAN_ORDER.includes(initialPlan) ? initialPlan : 'growth',
   )
@@ -53,14 +58,17 @@ export default function BillingPage() {
   const [uploading, setUploading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [thankYou, setThankYou] = useState(false)
-  const [busyId, setBusyId] = useState('')
-  const [receiptPreviewUrl, setReceiptPreviewUrl] = useState(null)
+  const [tab, setTab] = useState('overview')
 
-  const isAdmin = isPlatformAdmin(user?.email) || subscription?.isAdmin
+  const isPlatformOwner = isPlatformAdmin(user?.email) || subscription?.isAdmin
   const selectedBank = useMemo(
     () => banks.find((b) => b.id === bankMethod) || banks[0],
     [banks, bankMethod],
   )
+  const connected = useMemo(() => getConnectionSummary(apiConfig)?.connectedCount ?? 0, [apiConfig])
+  const pendingMine = payments.filter((p) => p.status === 'pending').length
+  const planId = subscription?.plan || 'none'
+  const planName = PLAN_META[planId]?.name || 'No plan'
 
   const loadPayments = async () => {
     const paymentsRes = await fetchBillingPayments().catch(() => ({ payments: [] }))
@@ -71,13 +79,10 @@ export default function BillingPage() {
     let cancelled = false
     ;(async () => {
       try {
-        if (isAdmin) {
-          await loadPayments()
-          return
-        }
-        const [banksRes, paymentsRes] = await Promise.all([
+        const [banksRes, paymentsRes, creditsRes] = await Promise.all([
           fetchBillingBanks(),
           fetchBillingPayments().catch(() => ({ payments: [] })),
+          fetchAiCredits().catch(() => null),
         ])
         if (cancelled) return
         setBanks(banksRes.banks || [])
@@ -85,15 +90,18 @@ export default function BillingPage() {
           setBankMethod(banksRes.banks[0].id)
         }
         setPayments(paymentsRes.payments || [])
+        setCredits(creditsRes)
       } catch (err) {
         showToast(err.message || 'Could not load billing', 'error')
+      } finally {
+        if (!cancelled) setBanksLoaded(true)
       }
     })()
     return () => {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAdmin])
+  }, [])
 
   const copyText = async (text) => {
     if (!text) return
@@ -114,7 +122,7 @@ export default function BillingPage() {
       const res = await uploadBillingReceipt(dataUrl)
       setReceiptMediaId(res.id || '')
       setReceiptUrl(res.url || '')
-      showToast(res.provider === 'cloudinary' ? 'Receipt uploaded' : 'Receipt uploaded')
+      showToast('Receipt uploaded')
     } catch (err) {
       showToast(err.message || 'Upload failed', 'error')
     } finally {
@@ -123,8 +131,8 @@ export default function BillingPage() {
   }
 
   const handleSubmit = async () => {
-    if (isAdmin) {
-      showToast('Admin accounts already have full access')
+    if (isPlatformOwner) {
+      showToast('Platform owner access is managed in Admin Panel')
       return
     }
     if (!receiptMediaId && !receiptUrl) {
@@ -150,352 +158,160 @@ export default function BillingPage() {
     }
   }
 
-  const onActivate = async (id) => {
-    setBusyId(id)
-    try {
-      await activateBillingPayment(id)
-      showToast('Plan activated', 'success')
-      await loadPayments()
-    } catch (err) {
-      showToast(err.message || 'Activate failed', 'error')
-    } finally {
-      setBusyId('')
-    }
-  }
-
-  const onReject = async (id) => {
-    const reason = window.prompt('Optional reject reason:') || ''
-    setBusyId(id)
-    try {
-      await rejectBillingPayment(id, reason)
-      showToast('Payment rejected')
-      await loadPayments()
-    } catch (err) {
-      showToast(err.message || 'Reject failed', 'error')
-    } finally {
-      setBusyId('')
-    }
-  }
-
-  if (isAdmin) {
-    const pending = payments.filter((p) => p.status === 'pending')
-    return (
-      <PageShell>
-        <PageHeader
-          title="Billing & Payments"
-          subtitle="Platform admin — review receipts and activate plans. No payment required for your account."
-        />
-        <PageScroll className="space-y-6 pb-8">
-          <div className="saas-content-card border-white/[0.08] px-4 py-3 text-sm text-zinc-200">
-            Signed in as <strong>{user?.email || 'admin'}</strong> — full Pro access unlocked. You are never
-            asked to pay. Manage user receipts below (also available under{' '}
-            <Link to="/admin/users" className="underline hover:text-white">
-              Admin → Users → Payments
-            </Link>
-            ).
-          </div>
-
-          <div className="flex flex-wrap gap-3 text-sm text-zinc-400">
-            <span>
-              Pending:{' '}
-              <strong className="text-amber-300">{pending.length}</strong>
-            </span>
-            <span>
-              Total:{' '}
-              <strong className="text-white">{payments.length}</strong>
-            </span>
-          </div>
-
-          {payments.length === 0 ? (
-            <p className="saas-content-card px-4 py-8 text-center text-sm text-zinc-500">
-              No payment receipts yet. When users upload receipts, they appear here for activation.
-            </p>
-          ) : (
-            <ul className="space-y-3">
-              {payments.map((p) => (
-                <li
-                  key={p.id}
-                  className="saas-content-card p-4"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="font-medium text-white">
-                        {p.userEmail || p.workspaceId} ·{' '}
-                        {PLAN_META[p.planRequested]?.name || p.planRequested}
-                      </p>
-                      <p className="mt-1 text-xs text-zinc-500">
-                        {p.bankMethod} · {formatWhen(p.createdAt)}
-                      </p>
-                      {p.note ? <p className="mt-2 text-xs text-zinc-400">{p.note}</p> : null}
-                    </div>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase ${
-                        p.status === 'approved'
-                          ? 'bg-white/[0.06] text-zinc-300'
-                          : p.status === 'rejected'
-                            ? 'bg-rose-500/15 text-rose-300'
-                            : 'bg-amber-500/15 text-amber-300'
-                      }`}
-                    >
-                      {p.status}
-                    </span>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {p.receiptUrl ? (
-                      <button
-                        type="button"
-                        onClick={() => setReceiptPreviewUrl(p.receiptUrl)}
-                        className="btn-secondary px-3 py-1.5 text-xs"
-                      >
-                        View receipt
-                      </button>
-                    ) : null}
-                    {p.status === 'pending' && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={busyId === p.id}
-                          onClick={() => onActivate(p.id)}
-                          className="btn-primary px-3 py-1.5 text-xs disabled:opacity-50"
-                        >
-                          Activate plan
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyId === p.id}
-                          onClick={() => onReject(p.id)}
-                          className="btn-danger px-3 py-1.5 text-xs disabled:opacity-50"
-                        >
-                          Reject
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </PageScroll>
-
-        {receiptPreviewUrl && (
-          <div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4"
-            onClick={() => setReceiptPreviewUrl(null)}
-            role="dialog"
-          >
-            <div className="max-h-[90vh] max-w-3xl overflow-auto saas-content-card bg-[var(--bg-panel)] p-4">
-              <img
-                src={receiptPreviewUrl}
-                alt="Payment receipt"
-                className="max-h-[80vh] w-full object-contain"
-              />
-              <a
-                href={receiptPreviewUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-3 inline-block text-sm text-zinc-300"
-                onClick={(e) => e.stopPropagation()}
-              >
-                Open original
-              </a>
-            </div>
-          </div>
-        )}
-      </PageShell>
-    )
-  }
-
   return (
     <PageShell>
       <PageHeader
-        title="Billing & Payment"
-        subtitle="Transfer to a bank account, upload your receipt, and we activate your plan after review."
+        title="Billing & Payments"
+        subtitle="Plans, usage, bank transfer activation, and invoices"
       />
-      <PageScroll className="space-y-6 pb-8">
-        <div className="saas-content-card px-4 py-3 text-sm text-zinc-300">
-          Current plan:{' '}
-          <span className="font-semibold text-white">
-            {PLAN_META[subscription?.plan]?.name || 'No plan'}
-          </span>
-          {subscription?.status && subscription.status !== 'active' && (
-            <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold uppercase text-amber-300">
-              {subscription.status}
-            </span>
-          )}
-        </div>
-
-        <section>
-          <h2 className="text-lg font-bold text-white">Choose a plan</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            {PLAN_ORDER.map((id) => {
-              const t = PLAN_META[id]
-              const active = planRequested === id
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setPlanRequested(id)}
-                  className={`saas-content-card text-left transition ${
-                    active
-                      ? 'border-white/25 bg-white/[0.08]'
-                      : 'hover:border-white/20'
-                  }`}
-                >
-                  <p className="text-base font-bold text-white">{t.name}</p>
-                  <p className="mt-1 text-2xl font-extrabold text-white">
-                    ${Number(t.price).toFixed(2)}
-                    <span className="text-sm font-medium text-zinc-500">/mo</span>
-                  </p>
-                  <p className="mt-2 text-xs text-zinc-400">{t.blurb}</p>
-                  {Array.isArray(t.features) && t.features.length > 0 && (
-                    <ul className="mt-3 space-y-1">
-                      {t.features.slice(0, 4).map((f) => (
-                        <li key={f} className="text-[10px] leading-snug text-zinc-500">
-                          · {f}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-bold text-white">Pay by bank transfer</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {banks.map((bank) => (
-              <button
-                key={bank.id}
-                type="button"
-                onClick={() => setBankMethod(bank.id)}
-                className={`saas-content-card text-left transition ${
-                  bankMethod === bank.id
-                    ? 'border-white/25 bg-white/[0.08]'
-                    : 'hover:border-white/20'
-                }`}
-              >
-                <p className="font-semibold text-white">{bank.name}</p>
-                <p className="mt-1 text-xs text-zinc-400">{bank.accountTitle}</p>
-                <p className="mt-2 font-mono text-sm text-zinc-200">{bank.accountNumber}</p>
-                {bank.iban ? (
-                  <p className="mt-1 break-all font-mono text-[11px] text-zinc-400">{bank.iban}</p>
-                ) : null}
-                {bank.branch ? (
-                  <p className="mt-1 text-[11px] text-zinc-500">{bank.branch}</p>
-                ) : null}
-              </button>
-            ))}
-          </div>
-
-          {selectedBank && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => copyText(selectedBank.accountNumber)}
-                className="btn-secondary px-3 py-1.5 text-xs"
-              >
-                Copy account / number
-              </button>
-              {selectedBank.iban ? (
-                <button
-                  type="button"
-                  onClick={() => copyText(selectedBank.iban)}
-                  className="btn-secondary px-3 py-1.5 text-xs"
-                >
-                  Copy IBAN
-                </button>
-              ) : null}
-            </div>
-          )}
-        </section>
-
-        <section className="saas-content-card p-5">
-          <h2 className="text-lg font-bold text-white">Upload receipt</h2>
-          <p className="mt-1 text-sm text-zinc-400">
-            Screenshot or photo of your transfer confirmation (JPG/PNG).
-          </p>
-          <label className="mt-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-black/20 px-4 py-8 text-center hover:border-white/25">
-            <input
-              type="file"
-              accept="image/*,application/pdf"
-              className="hidden"
-              onChange={(e) => onReceiptFile(e.target.files?.[0])}
-            />
-            {receiptPreview ? (
-              <img src={receiptPreview} alt="Receipt preview" className="max-h-48 rounded-lg object-contain" />
-            ) : (
-              <span className="text-sm text-zinc-400">
-                {uploading ? 'Uploading…' : 'Click to choose receipt image'}
-              </span>
-            )}
-          </label>
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Optional note (transaction ID, sender name…)"
-            rows={2}
-            className="saas-input mt-4 w-full resize-none"
-          />
+      <div className="saas-tabs mb-3 shrink-0 overflow-x-auto">
+        {TABS.map((t) => (
           <button
+            key={t.id}
             type="button"
-            disabled={submitting || uploading}
-            onClick={handleSubmit}
-            className="btn-primary mt-4 px-6 py-2.5 text-sm disabled:opacity-50"
+            onClick={() => setTab(t.id)}
+            className={`saas-tab ${tab === t.id ? 'saas-tab--active' : ''}`}
           >
-            {submitting ? 'Submitting…' : 'Submit for activation'}
+            {t.label}
           </button>
-        </section>
+        ))}
+      </div>
+      <PageScroll className="space-y-4 pb-8">
+        {isPlatformOwner ? (
+          <ContentCard className="border border-[#6d0808]/20 bg-[#6d0808]/[0.04]">
+            <SectionTitle
+              title="Platform owner"
+              description="Workspace billing stays user-facing. Receipt review lives in Admin Panel."
+              action={
+                <Link to="/admin-login" className={`inline-flex items-center gap-1 text-xs font-bold text-[#6d0808] ${FOCUS_RING}`}>
+                  Open Admin Panel
+                </Link>
+              }
+            />
+          </ContentCard>
+        ) : null}
+        {tab === 'overview' ? (
+          <>
+            <BillingKpis
+              planName={isPlatformOwner ? 'Pro' : planName}
+              status={isPlatformOwner ? 'active' : subscription?.status}
+              activatedAt={subscription?.activatedAt || subscription?.updatedAt}
+              credits={credits}
+              connected={connected}
+              pending={pendingMine}
+            />
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+              <BillingUsageCard
+                published={(published || []).length}
+                drafts={(drafts || []).length}
+                scheduled={(queue || []).length}
+                connected={connected}
+                credits={credits}
+              />
+              <BillingFeaturesCard planId={isPlatformOwner ? 'pro' : planId} onManage={() => setTab('usage')} />
+            </div>
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+              <BillingBankMethodCard banks={banks} onGoPay={() => setTab('methods')} />
+              <ContentCard>
+                <SectionTitle
+                  title="Billing history"
+                  description="Recent invoices"
+                  action={
+                    <button
+                      type="button"
+                      className={`text-xs font-semibold text-[#6d0808] ${FOCUS_RING}`}
+                      onClick={() => setTab('invoices')}
+                    >
+                      View all
+                    </button>
+                  }
+                />
+                <BillingInvoicesTable payments={payments} compact />
+              </ContentCard>
+            </div>
+            <BillingPlanCards
+              currentPlan={planId}
+              selected={planRequested}
+              onSelect={(id) => {
+                setPlanRequested(id)
+                setTab('methods')
+              }}
+            />
+            <BillingSettingsCard email={user?.email} />
+          </>
+        ) : null}
 
-        {payments.length > 0 && (
-          <section>
-            <h2 className="text-lg font-bold text-white">Your submissions</h2>
-            <ul className="mt-3 space-y-2">
-              {payments.map((p) => (
-                <li
-                  key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-sm"
-                >
-                  <span className="text-zinc-200">
-                    {PLAN_META[p.planRequested]?.name || p.planRequested} · {p.bankMethod}
-                  </span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase ${
-                      p.status === 'approved'
-                        ? 'bg-white/[0.06] text-zinc-300'
-                        : p.status === 'rejected'
-                          ? 'bg-rose-500/15 text-rose-300'
-                          : 'bg-amber-500/15 text-amber-300'
-                    }`}
-                  >
-                    {p.status}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {tab === 'usage' ? (
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <BillingUsageCard
+              published={(published || []).length}
+              drafts={(drafts || []).length}
+              scheduled={(queue || []).length}
+              connected={connected}
+              credits={credits}
+            />
+            <BillingFeaturesCard planId={planId} onManage={() => setTab('methods')} />
+            <div className="lg:col-span-2">
+              <BillingPlanCards
+                currentPlan={planId}
+                selected={planRequested}
+                onSelect={(id) => {
+                  setPlanRequested(id)
+                  setTab('methods')
+                }}
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {tab === 'invoices' ? (
+          <ContentCard>
+            <SectionTitle title="Invoices" description="Bank-transfer receipts and activations" />
+            <BillingInvoicesTable payments={payments} />
+          </ContentCard>
+        ) : null}
+
+        {tab === 'methods' ? (
+          <BillingPayPanel
+            planRequested={planRequested}
+            onPlanChange={setPlanRequested}
+            banks={banks}
+            banksLoaded={banksLoaded}
+            bankMethod={bankMethod}
+            onBankChange={setBankMethod}
+            selectedBank={selectedBank}
+            onCopy={copyText}
+            receiptPreview={receiptPreview}
+            uploading={uploading}
+            onReceiptFile={onReceiptFile}
+            note={note}
+            onNoteChange={setNote}
+            submitting={submitting}
+            onSubmit={handleSubmit}
+          />
+        ) : null}
+
+        {tab === 'settings' ? <BillingSettingsCard email={user?.email} /> : null}
       </PageScroll>
 
-      {thankYou && (
+      {thankYou ? (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
           <div className="max-w-md saas-content-card bg-[var(--bg-panel)] p-8 text-center">
-            <h3 className="text-xl font-bold text-white">Thank you!</h3>
-            <p className="mt-3 text-sm text-zinc-400">
+            <h3 className="text-xl font-bold text-[#2D0000]">Thank you!</h3>
+            <p className="mt-3 text-sm text-[#3a2424]">
               We received your receipt. A confirmation email is on the way. Once we activate your plan,
               you will get a welcome email and full access unlocks.
             </p>
             <button
               type="button"
               onClick={() => setThankYou(false)}
-              className="btn-primary mt-6 px-5 py-2 text-sm"
+              className={`btn-primary mt-6 px-5 py-2 text-sm ${FOCUS_RING}`}
             >
               Got it
             </button>
           </div>
         </div>
-      )}
+      ) : null}
     </PageShell>
   )
 }

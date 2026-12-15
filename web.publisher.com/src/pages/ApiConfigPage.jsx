@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAppData } from "../contexts/AppDataContext";
 import PageHeader from "../components/PageHeader";
-import PageShell, { PageScroll, PageStatsRow, PageStat } from "../components/PageShell";
+import PageShell, { PageScroll, KpiRow, KpiCard, InfoBanner } from "../components/PageShell";
 import PlatformIcon, { MetaSuiteIcons } from "../components/PlatformIcon";
 import { getConnectionSummary } from "../lib/connections";
 import { isLivePublishing } from "../lib/api";
@@ -23,6 +23,7 @@ import {
   gmailPayloadForSave,
 } from "../lib/configUtils";
 import { STORAGE_KEYS, readJsonStorage, writeJsonStorage } from "../lib/storage";
+import { Field, SecretField } from "../components/integrations/CredentialFields";
 
 const FORM_ID = "api-config-form";
 const INTEGRATION_TEST_PLATFORMS = ["meta", "linkedin", "reddit", "threads", "gmail"];
@@ -430,8 +431,8 @@ export default function ApiConfigPage() {
   return (
     <PageShell>
       <PageHeader
-        title="Integrations"
-        subtitle="Connect platforms · manage credentials · test publishing"
+        title="API Config"
+        subtitle="Advanced: your own app keys, webhooks and scheduling defaults"
         action={
           <div className='flex items-center gap-2'>
             <button
@@ -461,15 +462,23 @@ export default function ApiConfigPage() {
         }
       />
 
-      <PageStatsRow>
-        <PageStat label="Connected" value={`${summary.connectedCount}/5`} tone="emerald" />
-        <PageStat label="Meta" value={summary.metaReady ? 'Live' : 'Setup'} tone={summary.metaReady ? 'emerald' : 'default'} />
-        <PageStat label="LinkedIn" value={summary.linkedInPublish ? 'Live' : 'Setup'} tone={summary.linkedInPublish ? 'violet' : 'default'} />
-        <PageStat label="Gmail" value={summary.gmailReady ? 'Live' : 'Off'} tone={summary.gmailReady ? 'amber' : 'default'} />
-      </PageStatsRow>
+      <KpiRow className="mb-3 shrink-0">
+        <KpiCard label="Connected" value={`${summary.connectedCount}/5`} tone="accent" />
+        <KpiCard label="Meta" value={summary.metaReady ? 'Live' : 'Setup'} tone={summary.metaReady ? 'soft' : 'default'} />
+        <KpiCard label="LinkedIn" value={summary.linkedInPublish ? 'Live' : 'Setup'} />
+        <KpiCard label="Gmail" value={summary.gmailReady ? 'Live' : 'Off'} />
+      </KpiRow>
 
       <PageScroll>
         <div className='mx-auto space-y-3 pb-2'>
+          <InfoBanner tone='accent'>
+            Everything now lives on Connect: one-click sign-in, the setup forms with Test connection,
+            and step-by-step help for every integration.{" "}
+            <Link to='/connect' className='font-semibold text-[#6d0808] hover:underline'>
+              Go to Connect
+            </Link>
+            . This page stays for advanced app keys, webhooks and scheduling defaults.
+          </InfoBanner>
           <form id={FORM_ID} onSubmit={handleSave} className='space-y-3'>
             <div className='grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-stretch'>
               <div className='flex min-h-full flex-col gap-3'>
@@ -481,7 +490,7 @@ export default function ApiConfigPage() {
                         <h3 className='text-sm font-semibold text-white'>
                           Meta Suite
                         </h3>
-                        <p className='text-[10px] text-zinc-500'>
+                        <p className='text-[10px] text-[#3a2424]'>
                           Instagram + Facebook
                         </p>
                       </div>
@@ -545,7 +554,7 @@ export default function ApiConfigPage() {
                         <h3 className='text-sm font-semibold text-white'>
                           LinkedIn
                         </h3>
-                        <p className='text-[10px] text-zinc-500'>
+                        <p className='text-[10px] text-[#3a2424]'>
                           {summary.linkedInPublish
                             ? "Ready to publish"
                             : "Saved to DB — connect OAuth to publish"}
@@ -606,7 +615,7 @@ export default function ApiConfigPage() {
                       onChange={(v) => update("linkedin", "accessToken", v)}
                       className='sm:col-span-2'
                     />
-                    <p className='sm:col-span-2 text-[10px] leading-relaxed text-zinc-500'>
+                    <p className='sm:col-span-2 text-[10px] leading-relaxed text-[#3a2424]'>
                       Portal token needs{" "}
                       <code className='text-zinc-300/90'>w_member_social</code> for
                       your profile, or{" "}
@@ -615,7 +624,7 @@ export default function ApiConfigPage() {
                       </code>{" "}
                       for a company page. Use Copy access token (full string).
                       Placeholder org{" "}
-                      <code className='text-zinc-400'>
+                      <code className='text-[#3a2424]'>
                         urn:li:organization:12345
                       </code>{" "}
                       is ignored; profile is used instead.
@@ -665,7 +674,7 @@ export default function ApiConfigPage() {
                       <PlatformIcon platform='reddit' size='lg' />
                       <div>
                         <h3 className='text-sm font-semibold text-white'>Reddit</h3>
-                        <p className='text-[10px] text-zinc-500'>
+                        <p className='text-[10px] text-[#3a2424]'>
                           Script app · self-posts · no promo tone
                         </p>
                       </div>
@@ -711,7 +720,7 @@ export default function ApiConfigPage() {
                       placeholder='PulsePublisher/1.0 by u/yourname'
                     />
                   </div>
-                  <div className='mt-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.06] p-2.5 text-[11px] leading-relaxed text-zinc-400'>
+                  <div className='mt-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.06] p-2.5 text-[11px] leading-relaxed text-[#3a2424]'>
                     <p className='font-medium text-amber-200/90'>Reddit app setup</p>
                     <p className='mt-1'>
                       <a
@@ -728,7 +737,7 @@ export default function ApiConfigPage() {
                       {redditEnvSetup?.redirectUri ||
                         "http://127.0.0.1:3001/api/auth/reddit/callback"}
                     </code>
-                    <p className='mt-1.5 text-zinc-500'>
+                    <p className='mt-1.5 text-[#3a2424]'>
                       Client ID + secret → subreddit → Connect Reddit (or paste refresh token).
                     </p>
                   </div>
@@ -778,7 +787,7 @@ export default function ApiConfigPage() {
                         <h3 className='text-sm font-semibold text-white'>
                           Gmail (Mailsuite compatible)
                         </h3>
-                        <p className='text-[10px] text-zinc-500'>
+                        <p className='text-[10px] text-[#3a2424]'>
                           Bulk send · Calendar Meet invites & sync · Sheets write-back
                         </p>
                       </div>
@@ -805,7 +814,7 @@ export default function ApiConfigPage() {
                     />
                   </div>
                   {form.gmail?.fromEmail && (
-                    <p className='mt-1 text-[11px] text-zinc-400'>
+                    <p className='mt-1 text-[11px] text-[#3a2424]'>
                       Sending as {form.gmail.fromEmail}
                     </p>
                   )}
@@ -863,7 +872,7 @@ export default function ApiConfigPage() {
                       <PlatformIcon platform='threads' size='lg' />
                       <div>
                         <h3 className='text-sm font-semibold text-white'>Threads</h3>
-                        <p className='text-[10px] text-zinc-500'>
+                        <p className='text-[10px] text-[#3a2424]'>
                           Text posts · access token + user ID
                         </p>
                       </div>
@@ -891,7 +900,7 @@ export default function ApiConfigPage() {
                       className='sm:col-span-2'
                     />
                   </div>
-                  <p className='mt-2 text-[11px] leading-relaxed text-zinc-500'>
+                  <p className='mt-2 text-[11px] leading-relaxed text-[#3a2424]'>
                     Create a token via{" "}
                     <a href='https://developers.facebook.com/docs/threads' target='_blank' rel='noreferrer' className='text-zinc-300 underline'>
                       Meta’s Threads API
@@ -959,7 +968,7 @@ export default function ApiConfigPage() {
 
             <section className='saas-content-card p-4'>
               <h3 className='text-sm font-semibold text-white'>Scheduling defaults</h3>
-              <p className='mt-1 text-[11px] text-zinc-500'>
+              <p className='mt-1 text-[11px] text-[#3a2424]'>
                 Default time of day used for the next open slot and bulk uploads.
               </p>
               <div className='mt-3 space-y-2'>
@@ -994,66 +1003,10 @@ export default function ApiConfigPage() {
   );
 }
 
-function Field({
-  label,
-  value,
-  onChange,
-  type = "text",
-  placeholder,
-  className = "",
-  help,
-}) {
-  return (
-    <div className={className}>
-      <div className='mb-1 flex items-center justify-between gap-2'>
-        <label className='block text-[10px] font-bold uppercase tracking-wider text-zinc-500'>
-          {label}
-        </label>
-        {help && (
-          <a
-            href={help}
-            target='_blank'
-            rel='noreferrer'
-            className='shrink-0 text-[9px] font-semibold text-zinc-400 hover:text-zinc-200'
-            title={`Where to get ${label}`}
-          >
-            Where to get it ↗
-          </a>
-        )}
-      </div>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className='input-premium w-full py-2 text-xs'
-        autoComplete='off'
-      />
-    </div>
-  );
-}
-
-function SecretField({ label, value, onChange, hasStored, className = "", help }) {
-  const placeholder = hasStored
-    ? "Saved in database — leave blank to keep"
-    : "Enter value";
-  return (
-    <Field
-      label={label}
-      value={value}
-      onChange={onChange}
-      type='password'
-      placeholder={placeholder}
-      className={className}
-      help={help}
-    />
-  );
-}
-
 function StatusDot({ connected, label }) {
   return (
     <span
-      className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${connected ? "bg-white/[0.06] text-zinc-300" : "bg-white/[0.04] text-zinc-400"}`}
+      className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${connected ? "bg-white/[0.06] text-zinc-300" : "bg-white/[0.04] text-[#3a2424]"}`}
     >
       {label || (connected ? "Ready" : "Setup")}
     </span>
@@ -1064,10 +1017,10 @@ function withAlive(status) {
   const alive = status.tier === "functional" || status.tier === "connected";
   const signal =
     status.tier === "functional"
-      ? { text: "Signal live", className: "text-zinc-400" }
+      ? { text: "Signal live", className: "text-[#3a2424]" }
       : status.tier === "connected"
         ? { text: "Saved · run test to verify", className: "text-amber-500/80" }
-        : { text: "No signal · flatline", className: "text-zinc-500" };
+        : { text: "No signal · flatline", className: "text-[#3a2424]" };
   return { ...status, alive, signal };
 }
 
@@ -1311,7 +1264,7 @@ function PlatformStatusCard({ status, platform }) {
       border: "border-white/[0.08]",
       bg: "bg-white/[0.02]",
       color: "#64748b",
-      title: "text-zinc-400",
+      title: "text-[#3a2424]",
       monitor: "border-white/[0.06] bg-white/[0.02]",
     },
   };
@@ -1331,7 +1284,7 @@ function PlatformStatusCard({ status, platform }) {
               <PlatformIcon platform={platform} size='sm' />
             )}
           </div>
-          <p className='mt-1.5 line-clamp-3 text-[11px] leading-relaxed text-zinc-400'>
+          <p className='mt-1.5 line-clamp-3 text-[11px] leading-relaxed text-[#3a2424]'>
             {status.message}
           </p>
           <p

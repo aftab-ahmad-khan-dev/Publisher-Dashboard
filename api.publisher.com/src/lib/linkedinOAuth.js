@@ -1,10 +1,10 @@
-import crypto from 'crypto'
 import {
   getWorkspaceConfig,
   saveLinkedInConfig,
   saveLinkedInTokens,
 } from './configStore.js'
 import { apiPublicBase } from './publicUrl.js'
+import { createOAuthState, verifyOAuthState } from './oauthState.js'
 
 // Profile posting only needs these; they map to the "Sign In with OpenID Connect"
 // + "Share on LinkedIn" products every app can get. openid+profile are required to
@@ -23,8 +23,6 @@ function resolveScopes(config) {
     hasRealOrg || /^(1|true|yes)$/i.test(process.env.LINKEDIN_ENABLE_ORG_SCOPES?.trim() || '')
   return wantsOrg ? [...BASE_SCOPES, ...ORG_SCOPES] : BASE_SCOPES
 }
-
-const pendingStates = new Map()
 
 function getClientCredentials(config) {
   return {
@@ -45,8 +43,7 @@ export function startLinkedInAuth(workspaceId) {
       throw new Error('LinkedIn Client ID is required. Save it in API Config first.')
     }
 
-    const state = crypto.randomBytes(16).toString('hex')
-    pendingStates.set(state, { workspaceId, at: Date.now() })
+    const state = createOAuthState(workspaceId, { provider: 'linkedin' })
 
     const params = new URLSearchParams({
       response_type: 'code',
@@ -61,13 +58,8 @@ export function startLinkedInAuth(workspaceId) {
 }
 
 export async function handleLinkedInCallback(code, state) {
-  const pending = pendingStates.get(state)
-  pendingStates.delete(state)
-  if (!pending) throw new Error('Invalid or expired OAuth state')
-
-  if (Date.now() - pending.at > 10 * 60 * 1000) {
-    throw new Error('OAuth session expired. Try again.')
-  }
+  const pending = verifyOAuthState(state, { provider: 'linkedin' })
+  if (!pending) throw new Error('Invalid or expired OAuth state. Click Connect LinkedIn again.')
 
   const config = await getWorkspaceConfig(pending.workspaceId)
   const { clientId, clientSecret, redirectUri } = getClientCredentials(config)

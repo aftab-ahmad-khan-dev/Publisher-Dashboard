@@ -29,7 +29,7 @@ function DropThumb({ file, indexLabel, onRemove }) {
     <li className="group relative aspect-square overflow-hidden rounded-lg ring-1 ring-white/10">
       {url && <img src={url} alt="" className="h-full w-full object-cover" />}
       {indexLabel != null && (
-        <span className="absolute left-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-md bg-indigo-600/90 px-1 text-[10px] font-bold text-white shadow">
+        <span className="absolute left-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-md bg-[#6d0808]/90 px-1 text-[10px] font-bold text-white shadow">
           {indexLabel}
         </span>
       )}
@@ -124,13 +124,13 @@ export default function BulkImageDropzone({ files, onChange, maxFiles = BULK_IMA
           atLimit ? 'cursor-not-allowed opacity-60' : ''
         } ${
           dragOver
-            ? 'border-indigo-400 bg-indigo-500/15 shadow-[0_0_24px_rgba(99,102,241,0.2)]'
-            : 'border-white/[0.12] bg-gradient-to-b from-white/[0.03] to-transparent hover:border-indigo-500/40 hover:bg-indigo-500/[0.06]'
+            ? 'border-[#6d0808] bg-[#6d0808]/10'
+            : 'border-[#6d0808]/35 bg-[#eeead7]/45 hover:border-[#6d0808] hover:bg-[#eeead7]/80'
         }`}
       >
         <div
           className={`mb-3 flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${
-            dragOver ? 'bg-indigo-500/30 text-indigo-200' : 'bg-white/[0.05] text-slate-500'
+            dragOver ? 'bg-[#6d0808] text-[#eeead7]' : 'bg-[#eeead7] text-[#6d0808]'
           }`}
         >
           <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -141,18 +141,18 @@ export default function BulkImageDropzone({ files, onChange, maxFiles = BULK_IMA
             />
           </svg>
         </div>
-        <p className="text-sm font-medium text-slate-200">
-          {dragOver ? 'Drop to upload' : 'Drop images here or click to browse'}
+        <p className="text-sm font-semibold text-[#2D0000]">
+          {dragOver ? 'Drop to upload' : 'Drag and drop images here or click to browse'}
         </p>
-        <p className="mt-1 text-center text-[11px] text-slate-500">
-          Up to <span className="text-slate-400">{maxFiles}</span> files · JPG, PNG, WEBP, GIF
+        <p className="mt-1 text-center text-[11px] text-[#3a2424]">
+          Up to <span className="font-semibold text-[#2D0000]">{maxFiles}</span> files. JPG, PNG, WEBP, GIF
         </p>
-        <p className="mt-2 text-center text-[10px] text-slate-600">
-          Name by index: <span className="text-slate-500">1.jpg</span>,{' '}
-          <span className="text-slate-500">2.png</span>, <span className="text-slate-500">post-3.webp</span>
+        <p className="mt-2 text-center text-[10px] text-[#3a2424]">
+          Name by index: <span className="text-[#3a2424]">1.jpg</span>,{' '}
+          <span className="text-[#3a2424]">2.png</span>, <span className="text-[#3a2424]">post-3.webp</span>
         </p>
         {!atLimit && remaining < maxFiles && files.length > 0 && (
-          <p className="mt-2 text-[10px] font-medium text-indigo-400/90">{remaining} slot{remaining === 1 ? '' : 's'} left</p>
+          <p className="mt-2 text-[10px] font-medium text-[#6d0808]/90">{remaining} slot{remaining === 1 ? '' : 's'} left</p>
         )}
         <input
           ref={inputRef}
@@ -169,14 +169,14 @@ export default function BulkImageDropzone({ files, onChange, maxFiles = BULK_IMA
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <span className={files.length > 0 ? 'font-medium text-slate-300' : 'text-slate-500'}>
+        <span className={files.length > 0 ? 'font-medium text-[#2D0000]' : 'text-[#3a2424]'}>
           {files.length} / {maxFiles} images
         </span>
         {files.length > 0 && (
           <button
             type="button"
             onClick={() => onChange([])}
-            className="text-rose-400/90 hover:text-rose-300"
+            className="font-semibold text-[#6d0808] hover:underline"
           >
             Clear all
           </button>

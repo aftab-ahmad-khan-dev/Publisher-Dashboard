@@ -20,6 +20,14 @@ const ICONS = {
   threads: (
     <path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.74-1.762-.5-.589-1.272-.89-2.293-.897h-.013c-.799 0-1.882.22-2.578 1.286l-1.687-1.142c.997-1.526 2.673-2.376 4.523-2.376h.013c2.092 0 3.7.624 4.778 1.853.962 1.097 1.453 2.616 1.46 4.516.084.044.166.09.247.137 1.183.665 2.05 1.687 2.503 2.953.633 1.766.69 4.642-1.673 7.014-1.808 1.793-3.957 2.62-6.965 2.642zm1.07-13.066c-.18 0-.36.005-.54.014-1.836.105-2.78.967-2.722 2.149.062 1.18 1.13 1.732 2.45 1.66 1.213-.065 2.795-.535 3.062-3.658a10.5 10.5 0 0 0-2.25-.165z" />
   ),
+  x: (
+    <path d="M18.244 2H21.5l-7.5 8.57L22.5 22h-6.59l-5.16-6.74L5.1 22H1.84l8.02-9.16L1.5 2h6.75l4.66 6.2L18.244 2zm-1.16 18h1.82L7.08 3.95H5.13L17.084 20z" />
+  ),
+  shopify: null,
+  woocommerce: null,
+  tiktok: (
+    <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .56.04.82.12v-3.4a6.27 6.27 0 00-.82-.05A6.34 6.34 0 003.15 15.3a6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.34-6.34V8.7a8.2 8.2 0 004.76 1.51V6.76a4.85 4.85 0 01-1-.07z" />
+  ),
   gmail: null,
 }
 
@@ -47,19 +55,36 @@ export default function PlatformIcon({ platform, size = 'sm', shape = 'circle', 
     quora: 'platform-icon--quora',
     pinterest: 'platform-icon--pinterest',
     threads: 'platform-icon--threads',
+    x: 'platform-icon--x',
+    shopify: 'platform-icon--shopify',
+    woocommerce: 'platform-icon--woocommerce',
+    etsy: 'platform-icon--etsy',
+    gumroad: 'platform-icon--gumroad',
+    whop: 'platform-icon--whop',
+    ebay: 'platform-icon--ebay',
+    tiktok: 'platform-icon--tiktok',
     gmail: 'platform-icon--gmail bg-white',
   }
   const bg = BG[platform] || 'platform-icon--linkedin'
-  const quoraText =
+  const markText =
     size === '2xs' || size === 'xs' ? 'text-[7px] leading-none' : s.icon === 'h-3.5 w-3.5' ? 'text-sm' : 'text-base'
+  const LETTER = {
+    quora: 'Q',
+    shopify: 'S',
+    woocommerce: 'W',
+    etsy: 'E',
+    gumroad: 'G',
+    whop: 'W',
+    ebay: 'eB',
+  }
 
   return (
     <span
       title={meta.label}
       className={`platform-icon keep-light inline-flex shrink-0 items-center justify-center ${radius} ${s.ring} ring-black/10 ${s.box} ${bg} ${className}`}
     >
-      {platform === 'quora' ? (
-        <span className={`font-display font-bold keep-light ${quoraText}`}>Q</span>
+      {LETTER[platform] ? (
+        <span className={`font-display font-bold keep-light ${markText}`}>{LETTER[platform]}</span>
       ) : platform === 'gmail' ? (
         <svg className={s.icon} viewBox="0 0 24 24" aria-hidden>
           <path fill="#EA4335" d="M5 5h14a1 1 0 0 1 1 1v.4l-8 5.6-8-5.6V6a1 1 0 0 1 1-1Z" />
@@ -68,7 +93,12 @@ export default function PlatformIcon({ platform, size = 'sm', shape = 'circle', 
           <path fill="#4285F4" d="M7 19V10.1l5 3.5 5-3.5V19H7Z" />
         </svg>
       ) : (
-        <svg className={`${s.icon} keep-light`} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <svg
+          className={`${s.icon} keep-light`}
+          viewBox="0 0 24 24"
+          fill="#ffffff"
+          aria-hidden
+        >
           {ICONS[platform]}
         </svg>
       )}

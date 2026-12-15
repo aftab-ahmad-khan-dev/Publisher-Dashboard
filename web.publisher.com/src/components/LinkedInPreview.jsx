@@ -121,7 +121,7 @@ function PreviewShell({ title, collapsed, onToggle, disabled, children }) {
       >
         <span className="font-display text-sm font-semibold text-[#0A66C2]">{title}</span>
         <svg
-          className={`h-4 w-4 text-[#5a6258] transition-transform ${collapsed ? '' : 'rotate-180'}`}
+          className={`h-4 w-4 text-[#3a2424] transition-transform ${collapsed ? '' : 'rotate-180'}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -135,7 +135,7 @@ function PreviewShell({ title, collapsed, onToggle, disabled, children }) {
         </div>
       )}
       {disabled && (
-        <p className="px-4 pb-3 text-xs font-medium text-[#5a6258]">Platform disabled</p>
+        <p className="px-4 pb-3 text-xs font-medium text-[#3a2424]">Platform disabled</p>
       )}
     </div>
   )

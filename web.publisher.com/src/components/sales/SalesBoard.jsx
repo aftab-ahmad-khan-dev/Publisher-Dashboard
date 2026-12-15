@@ -79,7 +79,7 @@ function LeadCard({ lead, onOpen, dragProps, overlay }) {
                 {lead.name || lead.email || 'Untitled'}
               </p>
               {lead.company ? (
-                <p className="mt-0.5 truncate text-[11px] text-zinc-500">{lead.company}</p>
+                <p className="mt-0.5 truncate text-[11px] text-[#3a2424]">{lead.company}</p>
               ) : null}
             </div>
             {lead.totalDealValue > 0 ? (
@@ -96,12 +96,12 @@ function LeadCard({ lead, onOpen, dragProps, overlay }) {
               </span>
             ) : null}
             {lead.closerName ? (
-              <span className="rounded-md bg-violet-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-violet-300">
+              <span className="rounded-md bg-[#6d0808]/10 px-1.5 py-0.5 text-[9px] font-semibold text-[#6d0808]">
                 C · {lead.closerName}
               </span>
             ) : null}
             {lead.source ? (
-              <span className="rounded-md bg-white/[0.05] px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">
+              <span className="rounded-md bg-white/[0.05] px-1.5 py-0.5 text-[9px] font-medium text-[#3a2424]">
                 {lead.source}
               </span>
             ) : null}
@@ -175,7 +175,7 @@ function Column({ stage, leads, onOpen, onQuickAdd }) {
             {leads.length}
           </span>
         </div>
-        <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-zinc-500">
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-[#3a2424]">
           <span className="tabular-nums">
             {pipelineValue > 0 ? formatMoney(pipelineValue) : '—'}
           </span>
@@ -230,7 +230,7 @@ function BoardEmptyState({ importableCount, importing, onImport, onCreate }) {
         </svg>
       </div>
       <h3 className="mt-4 text-base font-semibold text-white">Your pipeline is empty</h3>
-      <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+      <p className="mt-2 text-sm leading-relaxed text-[#3a2424]">
         Mail Box meetings don&apos;t appear here automatically. Import them onto the board, or
         create a lead manually — every downstream metric comes from these cards.
       </p>
@@ -345,7 +345,7 @@ export default function SalesBoard({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[11px] text-zinc-400">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[11px] text-[#3a2424]">
         <span>
           <strong className="tabular-nums text-white">{totals.count}</strong> leads
         </span>

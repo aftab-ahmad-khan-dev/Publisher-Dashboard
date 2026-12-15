@@ -4,7 +4,16 @@ import { ClerkProvider } from '@clerk/clerk-react'
 import { AuthProvider } from './contexts/AuthContext'
 import { AppDataProvider } from './contexts/AppDataContext'
 import ProtectedRoute from './routes/ProtectedRoute'
+import AdminRoute from './routes/AdminRoute'
+import AdminModulesPage from './pages/admin/AdminModulesPage'
+import AdminPlansPage from './pages/admin/AdminPlansPage'
+import AdminAiCreditsPage from './pages/admin/AdminAiCreditsPage'
+import AdminIntegrationsPage from './pages/admin/AdminIntegrationsPage'
+import AdminRolesPage from './pages/admin/AdminRolesPage'
+import AdminSystemPage from './pages/admin/AdminSystemPage'
+import AdminMaintenancePage from './pages/admin/AdminMaintenancePage'
 import DashboardLayout from './layouts/DashboardLayout'
+import AdminLayout from './layouts/AdminLayout'
 import MarketingLayout from './layouts/MarketingLayout'
 import AuthLayout from './layouts/AuthLayout'
 import LandingPage from './pages/LandingPage'
@@ -21,13 +30,23 @@ import DraftsPage from './pages/DraftsPage'
 import ScheduledPage from './pages/ScheduledPage'
 import CalendarPage from './pages/CalendarPage'
 import ApiConfigPage from './pages/ApiConfigPage'
+import ConnectPage from './pages/ConnectPage'
 import GuidePage from './pages/GuidePage'
 import BulkUploadPage from './pages/BulkUploadPage'
 import EmailPage from './pages/EmailPage'
 import SalesPage from './pages/SalesPage'
 import OverviewPage from './pages/OverviewPage'
-import AdminUsersPage from './pages/AdminUsersPage'
+import AdminLoginPage from './pages/admin/AdminLoginPage'
+import AdminControlPanelPage from './pages/admin/AdminControlPanelPage'
+import AdminPaymentsPage from './pages/admin/AdminPaymentsPage'
+import AdminUsersListPage from './pages/admin/AdminUsersListPage'
+import AdminSubscriptionsPage from './pages/admin/AdminSubscriptionsPage'
+import AdminBankDetailsPage from './pages/admin/AdminBankDetailsPage'
+import AdminAuditLogPage from './pages/admin/AdminAuditLogPage'
 import BillingPage from './pages/BillingPage'
+import AiStudioPage from './pages/AiStudioPage'
+import UsagePage from './pages/UsagePage'
+import MarketplacePage from './pages/MarketplacePage'
 import AppToaster from './components/AppToaster'
 import AppErrorBoundary from './components/AppErrorBoundary'
 import UploadProgressOverlay from './components/UploadProgressOverlay'
@@ -36,23 +55,34 @@ import { clerkAppearance } from './lib/clerkAppearance'
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim()
 
-/** Group routes into sections so we crossfade between landing/auth/app — but NOT
- *  between dashboard pages (those animate inside DashboardLayout to keep the shell). */
 const MARKETING_PATHS = ['/', '/pricing', '/products', '/about', '/privacy', '/terms', '/contact']
 
+function isAuthPath(pathname) {
+  return (
+    pathname.startsWith('/sign-in') ||
+    pathname.startsWith('/sign-up') ||
+    pathname.startsWith('/admin-login') ||
+    pathname.startsWith('/admin/sign-in')
+  )
+}
+
+function isAdminAppPath(pathname) {
+  return pathname === '/admin' || pathname.startsWith('/admin/')
+}
+
 function sectionKey(pathname) {
-  if (pathname.startsWith('/sign-in') || pathname.startsWith('/sign-up')) return 'auth'
+  if (isAuthPath(pathname)) return 'auth'
   if (MARKETING_PATHS.includes(pathname)) return 'marketing'
+  if (isAdminAppPath(pathname)) return 'admin'
   return 'app'
 }
 
 function AppRoutes() {
   const location = useLocation()
   const isMarketing = MARKETING_PATHS.includes(location.pathname)
-  const isAuth =
-    location.pathname.startsWith('/sign-in') || location.pathname.startsWith('/sign-up')
+  const isAuth = isAuthPath(location.pathname)
+  const isAdminApp = isAdminAppPath(location.pathname)
 
-  // Marketing + auth: paint immediately — no boot splash, no route fade.
   if (isMarketing || isAuth) {
     return (
       <Routes location={location}>
@@ -68,8 +98,36 @@ function AppRoutes() {
         <Route element={<AuthLayout />}>
           <Route path="/sign-in/*" element={<LoginPage />} />
           <Route path="/sign-up/*" element={<SignUpPage />} />
+          <Route path="/admin/sign-in/*" element={<Navigate to="/admin-login" replace />} />
         </Route>
+        <Route path="/admin-login" element={<AdminLoginPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    )
+  }
+
+  if (isAdminApp) {
+    return (
+      <Routes location={location}>
+        <Route element={<AdminRoute />}>
+          <Route element={<AdminLayout />}>
+            <Route path="admin" element={<Navigate to="/admin/control-panel" replace />} />
+            <Route path="admin/control-panel" element={<AdminControlPanelPage />} />
+            <Route path="admin/payments" element={<AdminPaymentsPage />} />
+            <Route path="admin/users" element={<AdminUsersListPage />} />
+            <Route path="admin/subscriptions" element={<AdminSubscriptionsPage />} />
+            <Route path="admin/bank-details" element={<AdminBankDetailsPage />} />
+            <Route path="admin/audit-log" element={<AdminAuditLogPage />} />
+            <Route path="admin/modules" element={<AdminModulesPage />} />
+            <Route path="admin/plans" element={<AdminPlansPage />} />
+            <Route path="admin/ai-credits" element={<AdminAiCreditsPage />} />
+            <Route path="admin/integrations" element={<AdminIntegrationsPage />} />
+            <Route path="admin/roles" element={<AdminRolesPage />} />
+            <Route path="admin/system" element={<AdminSystemPage />} />
+            <Route path="admin/maintenance" element={<AdminMaintenancePage />} />
+          </Route>
+        </Route>
+        <Route path="*" element={<Navigate to="/admin-login" replace />} />
       </Routes>
     )
   }
@@ -96,9 +154,12 @@ function AppRoutes() {
               <Route path="scheduled" element={<ScheduledPage />} />
               <Route path="calendar" element={<CalendarPage />} />
               <Route path="api-config" element={<ApiConfigPage />} />
+              <Route path="connect" element={<ConnectPage />} />
               <Route path="guide" element={<GuidePage />} />
               <Route path="billing" element={<BillingPage />} />
-              <Route path="admin/users" element={<AdminUsersPage />} />
+              <Route path="ai-studio" element={<AiStudioPage />} />
+              <Route path="marketplace" element={<MarketplacePage />} />
+              <Route path="usage" element={<UsagePage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/overview" replace />} />
@@ -108,7 +169,6 @@ function AppRoutes() {
   )
 }
 
-/** Clerk needs the router's navigate so its flows (sign-in steps, redirects) stay in-app. */
 function ClerkWithRouter({ children }) {
   const navigate = useNavigate()
   return (
@@ -133,9 +193,10 @@ function MissingKeyScreen() {
     <div className="flex h-dvh flex-col items-center justify-center gap-5 bg-[#06080f] px-6 text-center">
       <BrandLogo className="h-14 w-14" />
       <h1 className="font-display text-2xl font-bold text-white">Auth not configured</h1>
-      <p className="max-w-md text-sm leading-relaxed text-slate-400">
-        Set <code className="rounded bg-white/10 px-1.5 py-0.5 text-indigo-300">VITE_CLERK_PUBLISHABLE_KEY</code> in{' '}
-        <code className="rounded bg-white/10 px-1.5 py-0.5 text-indigo-300">web.publisher.com/.env.local</code>, then restart the dev server.
+      <p className="max-w-md text-sm leading-relaxed text-[#3a2424]">
+        Set <code className="rounded bg-white/10 px-1.5 py-0.5 text-[#6d0808]">VITE_CLERK_PUBLISHABLE_KEY</code> in{' '}
+        <code className="rounded bg-white/10 px-1.5 py-0.5 text-[#6d0808]">web.publisher.com/.env.local</code>, then restart the
+        dev server.
       </p>
       <a
         href="https://dashboard.clerk.com"
@@ -143,7 +204,7 @@ function MissingKeyScreen() {
         rel="noreferrer"
         className="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5"
       >
-        Open Clerk dashboard →
+        Open Clerk dashboard
       </a>
     </div>
   )
@@ -159,7 +220,6 @@ export default function App() {
       <ClerkWithRouter>
         <AuthProvider>
           <AppErrorBoundary>
-            {/* Marketing pages: no AppDataProvider, no upload splash, instant paint */}
             <MarketingOrApp />
           </AppErrorBoundary>
         </AuthProvider>
@@ -171,9 +231,14 @@ export default function App() {
 function MarketingOrApp() {
   const { pathname } = useLocation()
   const isMarketing = MARKETING_PATHS.includes(pathname)
-  const isAuth = pathname.startsWith('/sign-in') || pathname.startsWith('/sign-up')
+  const isAuth =
+    pathname.startsWith('/sign-in') ||
+    pathname.startsWith('/sign-up') ||
+    pathname.startsWith('/admin-login') ||
+    pathname.startsWith('/admin/sign-in')
+  const isAdminApp = pathname === '/admin' || pathname.startsWith('/admin/')
 
-  if (isMarketing || isAuth) {
+  if (isMarketing || isAuth || isAdminApp) {
     return (
       <>
         <AppToaster />

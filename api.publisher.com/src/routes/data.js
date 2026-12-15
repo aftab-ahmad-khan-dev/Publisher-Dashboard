@@ -20,6 +20,7 @@ import { consolidateUserWorkspacesOnce } from '../lib/workspaceMigration.js'
 import { planMissedPostReschedule } from '../lib/rescheduleMissed.js'
 import { DEFAULT_SCHEDULE_HOUR, DEFAULT_SCHEDULE_MINUTE } from '../lib/scheduleConstants.js'
 import { hydratePostStateMedia, mediaPublicUrl } from '../lib/mediaResolve.js'
+import { upsertDraft } from '../lib/postCreate.js'
 
 const router = Router()
 
@@ -155,15 +156,7 @@ router.put('/drafts/:clientId', async (req, res, next) => {
   try {
     const { clientId } = req.params
     const payload = req.body?.draft || req.body
-    const doc = await Draft.findOneAndUpdate(
-      { workspaceId: req.workspaceId, clientId },
-      {
-        workspaceId: req.workspaceId,
-        clientId,
-        ...payload,
-      },
-      { upsert: true, new: true, lean: true },
-    )
+    const doc = await upsertDraft(req.workspaceId, clientId, payload)
     res.json({ ok: true, draft: mapDraft(doc) })
   } catch (err) {
     next(err)

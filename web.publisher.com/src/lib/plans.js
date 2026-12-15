@@ -60,9 +60,18 @@ export const PATH_FEATURE = {
   '/scheduled': 'scheduled',
   '/calendar': 'calendar',
   '/api-config': 'api',
+  '/connect': 'compose',
+  '/ai-studio': 'compose',
+  '/usage': 'compose',
   '/guide': 'guide',
+  '/admin/control-panel': 'admin',
   '/admin/users': 'admin',
+  '/admin/payments': 'admin',
+  '/admin/subscriptions': 'admin',
+  '/admin/bank-details': 'admin',
+  '/admin/audit-log': 'admin',
   '/billing': 'billing',
+  '/marketplace': 'compose',
 }
 
 export const FEATURE_BY_PLAN = {
@@ -78,7 +87,6 @@ export const FEATURE_BY_PLAN = {
     'calendar',
     'api',
     'guide',
-    'admin',
     'billing',
   ],
 }
@@ -93,12 +101,16 @@ export function effectivePlan(subscription, email) {
   return 'none'
 }
 
-export function planAllowsFeature(plan, feature) {
+export function planAllowsFeature(plan, feature, email) {
+  // Admin is email-gated (AdminRoute), never unlocked by subscription alone.
+  if (feature === 'admin') return isPlatformAdmin(email)
   if (feature === 'billing') return true
   if (plan === 'pro') return true
   return (FEATURE_BY_PLAN[plan] || []).includes(feature)
 }
 
 export function featureForPath(pathname) {
-  return PATH_FEATURE[pathname] || null
+  if (PATH_FEATURE[pathname]) return PATH_FEATURE[pathname]
+  if (String(pathname || '').startsWith('/admin/')) return 'admin'
+  return null
 }

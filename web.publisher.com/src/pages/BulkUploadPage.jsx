@@ -1,19 +1,29 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAppData } from '../contexts/AppDataContext'
-import { PLATFORM_META, DEFAULT_PLATFORMS } from '../lib/constants'
-import CommunityContentGuide from '../components/CommunityContentGuide'
+import { DEFAULT_PLATFORMS } from '../lib/constants'
 import {
   parseBulkContent,
   buildImageMap,
   assignImagesToPosts,
   computeScheduleDate,
+  imageIndexFromFilename,
 } from '../lib/bulkParse'
 import PageHeader from '../components/PageHeader'
-import PageShell, { PageBody, PageScroll, PageSection, PageStatsRow, PageStat } from '../components/PageShell'
-import PlatformIcon from '../components/PlatformIcon'
-import BulkImageDropzone from '../components/BulkImageDropzone'
-import { imageIndexFromFilename } from '../lib/bulkParse'
+import PageShell, { PageBody, PageScroll, KpiRow, KpiCard } from '../components/PageShell'
+import BulkPlatforms from '../components/bulk/BulkPlatforms'
+import BulkSources from '../components/bulk/BulkSources'
+import BulkQueuePanel from '../components/bulk/BulkQueuePanel'
+import CommunityContentGuide from '../components/CommunityContentGuide'
+import BulkFilesTable from '../components/bulk/BulkFilesTable'
+import { BulkSavedQueue, BulkHistory } from '../components/bulk/BulkBatchLists'
+import {
+  fileTypeLabel,
+  formatBytes,
+  platformKeys,
+  rowStatus,
+  uploadCounts,
+} from '../components/bulk/bulkModel'
 
 const SAMPLE = `Post 1 (Day 1)
 Your caption for day one goes here.
@@ -32,24 +42,14 @@ function tomorrowIso() {
   return d.toISOString().slice(0, 10)
 }
 
-function PostThumb({ file }) {
-  const [url, setUrl] = useState(null)
-  useEffect(() => {
-    if (!file) return undefined
-    const u = URL.createObjectURL(file)
-    setUrl(u)
-    return () => URL.revokeObjectURL(u)
-  }, [file])
-  if (!url) {
-    return (
-      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-white/[0.03] text-[10px] text-zinc-600">
-        No img
-      </div>
-    )
-  }
-  return (
-    <img src={url} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover ring-1 ring-white/10" />
-  )
+function whenLabel(startDate, dayNum) {
+  return computeScheduleDate(startDate, dayNum).toLocaleString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
 }
 
 export default function BulkUploadPage() {
@@ -59,16 +59,17 @@ export default function BulkUploadPage() {
   const [startDate, setStartDate] = useState(tomorrowIso)
   const [platforms, setPlatforms] = useState({ ...DEFAULT_PLATFORMS })
   const [scheduling, setScheduling] = useState(false)
+  const [pageTab, setPageTab] = useState('upload')
+  const [settled, setSettled] = useState({ completed: 0, failed: 0 })
 
   const parsed = useMemo(() => {
     if (!raw.trim()) return []
     const posts = parseBulkContent(raw)
-    const map = buildImageMap(imageFiles)
-    return assignImagesToPosts(posts, map)
+    return assignImagesToPosts(posts, buildImageMap(imageFiles))
   }, [raw, imageFiles])
 
   const enabledPlatforms = useMemo(
-    () => Object.entries(platforms).filter(([, on]) => on).map(([k]) => k),
+    () => Object.entries(platforms).filter(([, on]) => on).map(([key]) => key),
     [platforms],
   )
 
@@ -77,8 +78,92 @@ export default function BulkUploadPage() {
     return [...map.entries()].sort((a, b) => a[0] - b[0])
   }, [imageFiles])
 
+  const counts = uploadCounts({
+    imageFiles,
+    scheduling,
+    uploadProgress: app.uploadProgress,
+    settled,
+  })
+
+  const queueItems = useMemo(() => {
+    if (parsed.length) {
+      return parsed.map((post) => ({
+        id: post.id,
+        title: post.title,
+        meta: `${whenLabel(startDate, post.dayNum)}${post.imageFile ? '' : ' | no image matched'}`,
+        status: rowStatus({
+          name: post.imageFile?.name,
+          scheduling,
+          uploadProgress: app.uploadProgress,
+        }),
+      }))
+    }
+    return imageFiles.map((file) => ({
+      id: `${file.name}-${file.size}`,
+      title: file.name,
+      meta: formatBytes(file.size),
+      status: rowStatus({ name: file.name, scheduling, uploadProgress: app.uploadProgress }),
+    }))
+  }, [parsed, imageFiles, startDate, scheduling, app.uploadProgress])
+
+  const fileRows = useMemo(() => {
+    const rows = imageFiles.map((file) => ({
+      id: `file-${file.name}-${file.size}`,
+      name: file.name,
+      type: fileTypeLabel(file),
+      size: formatBytes(file.size),
+      platforms: enabledPlatforms,
+      status: rowStatus({ name: file.name, scheduling, uploadProgress: app.uploadProgress }),
+    }))
+    for (const post of parsed) {
+      if (post.imageFile) continue
+      rows.push({
+        id: post.id,
+        name: post.title,
+        type: 'Text',
+        size: formatBytes(post.body?.length || 0),
+        platforms: enabledPlatforms,
+        status: rowStatus({ name: '', scheduling, uploadProgress: app.uploadProgress }),
+      })
+    }
+    return rows
+  }, [imageFiles, parsed, enabledPlatforms, scheduling, app.uploadProgress])
+
+  const unmatchedCount =
+    imageFiles.length > 0 && imageMapSummary.length < imageFiles.length
+      ? imageFiles.filter((file) => imageIndexFromFilename(file.name) == null).length
+      : 0
+
+  const imageNote = imageMapSummary.length
+    ? `Linked: ${imageMapSummary.map(([n, file]) => `Day ${n}: ${file.name}`).join(', ')}`
+    : ''
+
   const togglePlatform = (key) => {
-    setPlatforms((p) => ({ ...p, [key]: !p[key] }))
+    setPlatforms((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
+
+  const selectAll = () => {
+    const keys = platformKeys()
+    const allOn = keys.every((key) => platforms[key])
+    const next = {}
+    for (const key of keys) next[key] = !allOn
+    setPlatforms(next)
+  }
+
+  const onRaw = (value) => {
+    setRaw(value)
+    setSettled({ completed: 0, failed: 0 })
+  }
+
+  const onFiles = (files) => {
+    setImageFiles(files)
+    setSettled({ completed: 0, failed: 0 })
+  }
+
+  const clearBatch = () => {
+    setRaw('')
+    setImageFiles([])
+    setSettled({ completed: 0, failed: 0 })
   }
 
   const handleSchedule = useCallback(async () => {
@@ -91,16 +176,45 @@ export default function BulkUploadPage() {
     })
     setScheduling(false)
     if (result?.ok) {
+      const count = result.count ?? parsed.length
       setRaw('')
       setImageFiles([])
+      setSettled({ completed: count, failed: 0 })
+      setPageTab('queue')
+    } else {
+      setSettled({ completed: 0, failed: parsed.length || 1 })
     }
   }, [parsed, enabledPlatforms, startDate, app])
+
+  const batchActive = parsed.length > 0 || imageFiles.length > 0
+  const published = app.published || []
+  const tabs = [
+    { id: 'upload', label: 'Upload' },
+    { id: 'queue', label: 'Queue', count: parsed.length },
+    { id: 'history', label: 'History', count: published.length },
+  ]
+
+  const queuePanel = (
+    <BulkQueuePanel
+      items={queueItems}
+      onClear={clearBatch}
+      startDate={startDate}
+      onStartDate={setStartDate}
+      timezone={TZ}
+      scheduling={scheduling}
+      canSchedule={!scheduling && parsed.length > 0}
+      scheduleLabel={`Schedule ${parsed.length || 0} post${parsed.length === 1 ? '' : 's'}`}
+      onSchedule={handleSchedule}
+      live={app.isLivePublishing()}
+      guide={<CommunityContentGuide body={raw} platforms={platforms} />}
+    />
+  )
 
   return (
     <PageShell>
       <PageHeader
         title="Bulk Upload"
-        subtitle="Paste a content calendar · match images by number · schedule at noon"
+        subtitle="Upload images, paste posts, and schedule them to connected platforms."
         action={
           <Link to="/scheduled" className="btn-secondary px-3 py-1.5 text-xs">
             View queue
@@ -108,139 +222,77 @@ export default function BulkUploadPage() {
         }
       />
 
-      <PageStatsRow>
-        <PageStat label="Parsed posts" value={parsed.length} tone="violet" />
-        <PageStat label="Images" value={imageFiles.length} hint={`${imageMapSummary.length} matched`} />
-        <PageStat label="Platforms" value={enabledPlatforms.length} tone="emerald" />
-        <PageStat label="Day 1" value={startDate} tone="amber" />
-      </PageStatsRow>
-
-      <PageBody className="saas-page-grid min-h-0 flex-1">
-        <PageScroll className="space-y-3">
-          <PageSection
-            title="Content"
-            description={
-              <>
-                One block per post. Headers: <code className="text-zinc-400">Post 1 (Day 1)</code>,{' '}
-                <code className="text-zinc-400">Post 2 (Day 2)</code>
-              </>
-            }
-            action={
-              <button
-                type="button"
-                className="text-[11px] font-medium text-zinc-400 hover:text-zinc-200"
-                onClick={() => setRaw(SAMPLE)}
-              >
-                Load sample
-              </button>
-            }
-          >
-            <textarea
-              value={raw}
-              onChange={(e) => setRaw(e.target.value)}
-              placeholder={SAMPLE}
-              rows={14}
-              className="input-premium mt-1 w-full resize-y font-mono text-xs"
-            />
-          </PageSection>
-
-          <PageSection title="Images" description="Matched to post/day number from filename (1.jpg, 2.png, …)">
-            <BulkImageDropzone files={imageFiles} onChange={setImageFiles} />
-            {imageMapSummary.length > 0 && (
-              <p className="mt-2 text-[11px] text-zinc-400">
-                Linked: {imageMapSummary.map(([n, f]) => `Day ${n} ← ${f.name}`).join(' · ')}
-              </p>
-            )}
-            {imageFiles.length > 0 && imageMapSummary.length < imageFiles.length && (
-              <p className="mt-1 text-[11px] text-amber-500/80">
-                {imageFiles.filter((f) => imageIndexFromFilename(f.name) == null).length} file(s) need numeric names.
-              </p>
-            )}
-          </PageSection>
-
-          <PageSection title="Schedule & platforms" description={`Each post publishes at 12:00 PM (${TZ})`}>
-            <label className="field-label mt-1">Day 1 starts on</label>
-            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="input-premium" />
-
-            <CommunityContentGuide body={raw} platforms={platforms} />
-
-            <p className="mt-4 field-label">Platforms</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {Object.entries(PLATFORM_META).map(([key, meta]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => togglePlatform(key)}
-                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium ring-1 transition ${
-                    platforms[key]
-                      ? 'bg-white/[0.1] text-white ring-white/20'
-                      : 'bg-white/[0.02] text-zinc-500 ring-white/[0.06]'
-                  }`}
-                >
-                  <PlatformIcon platform={key} size="sm" />
-                  {meta.label}
-                </button>
-              ))}
-            </div>
-
+      <div className="mb-3 flex shrink-0">
+        <div className="saas-tabs">
+          {tabs.map((tab) => (
             <button
+              key={tab.id}
               type="button"
-              disabled={scheduling || parsed.length === 0}
-              onClick={handleSchedule}
-              className="btn-primary mt-4 w-full py-2.5 text-sm disabled:opacity-50"
+              onClick={() => setPageTab(tab.id)}
+              className={`saas-tab ${pageTab === tab.id ? 'saas-tab--active' : ''}`}
             >
-              {scheduling ? 'Scheduling…' : `Schedule ${parsed.length || 0} post${parsed.length === 1 ? '' : 's'}`}
+              {tab.label}
+              {tab.count > 0 ? (
+                <span className="ml-1.5 rounded-full bg-[#eeead7] px-1.5 py-0.5 text-[10px] font-bold text-[#6d0808]">
+                  {tab.count}
+                </span>
+              ) : null}
             </button>
+          ))}
+        </div>
+      </div>
 
-            {!app.isLivePublishing() && (
-              <p className="mt-2 text-center text-[11px] text-amber-500/90">
-                Set VITE_API_BASE_URL for MongoDB-backed scheduling.
-              </p>
-            )}
-          </PageSection>
-        </PageScroll>
+      <KpiRow className="design-kpi-row--5 mb-3 shrink-0">
+        <KpiCard label="Total files" value={counts.totalFiles} hint={`${parsed.length} parsed`} tone="accent" />
+        <KpiCard
+          label="Uploading"
+          value={counts.uploading}
+          hint={counts.uploading ? app.uploadProgress?.fileName || 'In progress' : 'Idle'}
+        />
+        <KpiCard label="Completed" value={counts.completed} tone="soft" />
+        <KpiCard label="Failed" value={counts.failed} />
+        <KpiCard label="Platforms selected" value={enabledPlatforms.length} />
+      </KpiRow>
 
-        <PageScroll>
-          <PageSection
-            title="Preview"
-            description={`${parsed.length} post${parsed.length === 1 ? '' : 's'} ready to schedule`}
-            className="min-h-[200px]"
-          >
-            {parsed.length === 0 ? (
-              <p className="py-12 text-center text-xs text-zinc-500">Parsed posts appear here</p>
+      <PageBody className="flex min-h-0 flex-col">
+        <PageScroll className="space-y-3">
+          {pageTab === 'upload' ? (
+            <>
+              <div className="bulk-workspace">
+                <BulkSources
+                  files={imageFiles}
+                  onFiles={onFiles}
+                  raw={raw}
+                  onRaw={onRaw}
+                  onSample={() => onRaw(SAMPLE)}
+                  placeholder={SAMPLE}
+                  imageNote={imageNote}
+                  unmatchedCount={unmatchedCount}
+                />
+                <BulkPlatforms
+                  platforms={platforms}
+                  apiConfig={app.apiConfig}
+                  onToggle={togglePlatform}
+                  onSelectAll={selectAll}
+                />
+                {queuePanel}
+              </div>
+              <BulkFilesTable rows={fileRows} />
+            </>
+          ) : null}
+
+          {pageTab === 'queue' ? (
+            batchActive ? (
+              <>
+                {queuePanel}
+                <BulkFilesTable rows={fileRows} />
+              </>
             ) : (
-              <ul className="space-y-3">
-                {parsed.map((post) => {
-                  const when = computeScheduleDate(startDate, post.dayNum)
-                  return (
-                    <li key={post.id} className="saas-list-item">
-                      <div className="flex gap-3">
-                        <PostThumb file={post.imageFile} />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-semibold text-zinc-300">{post.title}</p>
-                          <p className="text-[10px] text-zinc-500">
-                            {when.toLocaleString(undefined, {
-                              weekday: 'short',
-                              month: 'short',
-                              day: 'numeric',
-                              hour: 'numeric',
-                              minute: '2-digit',
-                            })}
-                            {!post.imageFile && (
-                              <span className="ml-2 text-amber-500/80">· no image matched</span>
-                            )}
-                          </p>
-                          <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-xs text-zinc-400">
-                            {post.body || '(empty body)'}
-                          </p>
-                        </div>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </PageSection>
+              <BulkSavedQueue items={app.queue || []} completed={settled.completed} />
+            )
+          ) : null}
+
+          {pageTab === 'history' ? <BulkHistory items={published} /> : null}
         </PageScroll>
       </PageBody>
     </PageShell>

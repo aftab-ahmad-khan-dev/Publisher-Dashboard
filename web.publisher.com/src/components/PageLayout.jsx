@@ -1,7 +1,15 @@
 /** Shared premium SaaS page building blocks. */
+export { default as KpiCard } from './design/KpiCard'
+export { default as StatusPill } from './design/StatusPill'
+export { default as SectionTitle } from './design/SectionTitle'
 
 export function PageStatsRow({ children, className = '' }) {
   return <div className={`saas-page-stats ${className}`}>{children}</div>
+}
+
+/** Design-density KPI strip (4-up on desktop). */
+export function KpiRow({ children, className = '' }) {
+  return <div className={`design-kpi-row ${className}`}>{children}</div>
 }
 
 const STAT_TONES = {
@@ -53,6 +61,6 @@ export function PageGrid({ children, cols = 2, className = '' }) {
   return <div className={`saas-page-grid ${colClass} ${className}`}>{children}</div>
 }
 
-export function InfoBanner({ children, tone = 'indigo', className = '' }) {
+export function InfoBanner({ children, tone = 'accent', className = '' }) {
   return <div className={`saas-info-banner saas-info-banner--${tone} ${className}`}>{children}</div>
 }

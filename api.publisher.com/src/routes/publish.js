@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { ScheduledPost } from "../models/ScheduledPost.js";
 import { PublishedPost } from "../models/PublishedPost.js";
 import {
   getWorkspaceConfig,
@@ -32,6 +31,8 @@ import { testPinterestConnection } from "../lib/publishers/pinterest.js";
 import { testThreadsConnection } from "../lib/publishers/threads.js";
 import { publishToAllPlatforms } from "../lib/publishers/index.js";
 import { broadcastEvent } from "../lib/events.js";
+import { requirePlanFeature } from "../middleware/planGate.js";
+import { prepareScheduledPost, createScheduledPost } from "../lib/postCreate.js";
 
 const router = Router();
 
@@ -148,7 +149,7 @@ router.post("/connections/linkedin/test", async (req, res, next) => {
   }
 });
 
-router.post("/publish", async (req, res, next) => {
+router.post("/publish", requirePlanFeature("compose"), async (req, res, next) => {
   try {
     const { postState: rawState, enabled, apiConfig: bodyConfig } = req.body || {};
     const postState = sanitizePostState(rawState);
@@ -253,93 +254,25 @@ router.post("/publish", async (req, res, next) => {
   }
 });
 
-router.post("/schedule", async (req, res, next) => {
+router.post("/schedule", requirePlanFeature("compose"), async (req, res, next) => {
   try {
-    const {
-      postState: rawState,
-      scheduledAt,
-      enabled,
-      apiConfig: bodyConfig,
-      timezone,
-    } = req.body || {};
-    const postState = sanitizePostState(rawState);
-    const platforms = enabled || platformsFromState(postState);
-
-    if (!platforms?.length) {
-      return res.status(400).json({ ok: false, error: "No platforms selected." });
-    }
-    if (!hasPostContent(postState)) {
-      return res.status(400).json({ ok: false, error: "Post body or poll is required." });
-    }
-
-    const pollCheck = validatePoll(postState, platforms);
-    if (!pollCheck.ok) {
-      return res.status(400).json({ ok: false, error: pollCheck.error });
-    }
-
-    const when = new Date(scheduledAt || postState.scheduledAt);
-    if (Number.isNaN(when.getTime()) || when <= new Date()) {
-      return res
-        .status(400)
-        .json({ ok: false, error: "Scheduled time must be in the future." });
-    }
-
-    let config = await getWorkspaceConfig(req.workspaceId);
-    config = await refreshLinkedInTokenIfNeeded(req.workspaceId);
-    config = resolveConfig(config, bodyConfig);
-
-    const communityCheck = validateCommunityPublish(postState.body, platforms, postState);
-    if (!communityCheck.ok) {
-      return res
-        .status(400)
-        .json({
-          ok: false,
-          error: communityCheck.error,
-          analysis: communityCheck.analysis,
-        });
-    }
-
-    const needsMeta = platforms.some((p) => p === "instagram" || p === "facebook");
-    const needsLinkedIn = platforms.includes("linkedin");
-    const needsReddit = platforms.includes("reddit");
-    const needsQuora = platforms.includes("quora");
-    if (needsMeta && !isMetaConfigured(config.meta)) {
-      return res
-        .status(400)
-        .json({ ok: false, error: "Meta is not configured in database." });
-    }
-    if (needsLinkedIn && !canPublishLinkedIn(config.linkedin)) {
-      return res
-        .status(400)
-        .json({ ok: false, error: "LinkedIn is not ready for scheduled publish." });
-    }
-    if (needsReddit && !isRedditConfigured(config.reddit)) {
-      return res
-        .status(400)
-        .json({ ok: false, error: "Reddit is not configured in database." });
-    }
-    if (needsQuora && !isQuoraConfigured(config.quora)) {
-      return res
-        .status(400)
-        .json({ ok: false, error: "Quora profile URL is required in API Config." });
-    }
-
-    const doc = await ScheduledPost.create({
+    const { postState, scheduledAt, enabled, apiConfig: bodyConfig, timezone } = req.body || {};
+    const check = await prepareScheduledPost({
       workspaceId: req.workspaceId,
-      body: postState.body || pollCheck.poll?.question || '',
-      platforms,
-      scheduledAt: when,
-      timezone: timezone || postState.timezone,
-      status: "scheduled",
       postState,
+      platforms: enabled,
+      scheduledAt,
+      timezone,
+      bodyConfig,
     });
+    if (!check.ok) {
+      const payload = { ok: false, error: check.error };
+      if (check.analysis) payload.analysis = check.analysis;
+      return res.status(check.status).json(payload);
+    }
 
-    broadcastEvent("POST_SCHEDULED", {
-      workspaceId: req.workspaceId,
-      id: doc._id.toString(),
-      platforms,
-      scheduledAt: when.toISOString(),
-    });
+    const doc = await createScheduledPost(check.prepared);
+    const { platforms, scheduledAt: when } = check.prepared;
 
     res.json({
       ok: true,

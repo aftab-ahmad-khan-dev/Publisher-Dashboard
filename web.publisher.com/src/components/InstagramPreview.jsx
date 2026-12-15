@@ -89,7 +89,7 @@ export default function InstagramPreview({
             <p className="text-xs leading-relaxed">
               <span className="font-semibold">yourbrand </span>
               <span className="text-slate-200 whitespace-pre-wrap">{visible}</span>
-              {more && <span className="text-slate-500">… more</span>}
+              {more && <span className="text-[#3a2424]">… more</span>}
             </p>
           </div>
         </div>
@@ -120,7 +120,7 @@ function PreviewShell({ title, gradient, collapsed, onToggle, disabled, children
           {title}
         </span>
         <svg
-          className={`h-4 w-4 text-[#5a6258] transition-transform ${collapsed ? '' : 'rotate-180'}`}
+          className={`h-4 w-4 text-[#3a2424] transition-transform ${collapsed ? '' : 'rotate-180'}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -134,7 +134,7 @@ function PreviewShell({ title, gradient, collapsed, onToggle, disabled, children
         </div>
       )}
       {disabled && (
-        <p className="px-4 pb-3 text-xs text-slate-500">Platform disabled</p>
+        <p className="px-4 pb-3 text-xs text-[#3a2424]">Platform disabled</p>
       )}
     </div>
   )

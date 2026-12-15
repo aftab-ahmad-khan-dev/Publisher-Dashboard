@@ -98,13 +98,13 @@ export default function TeamSettings({ open, team, onClose, onUpdated }) {
       <div className="relative flex h-full w-full max-w-md flex-col border-l border-white/[0.08] bg-[var(--bg-panel)]">
         <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
           <h2 className="text-lg font-semibold text-white">Sales team</h2>
-          <button type="button" onClick={onClose} className="rounded-lg p-2 text-zinc-400 hover:text-white">
+          <button type="button" onClick={onClose} className="rounded-lg p-2 text-[#3a2424] hover:text-white">
             ✕
           </button>
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4">
-          <label className="block text-xs text-zinc-400">
+          <label className="block text-xs text-[#3a2424]">
             Monthly revenue goal
             <input
               type="number"
@@ -120,7 +120,7 @@ export default function TeamSettings({ open, team, onClose, onUpdated }) {
 
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#3a2424]">
                 Roster
               </p>
               {team?.isOwner ? (
@@ -226,7 +226,7 @@ export default function TeamSettings({ open, team, onClose, onUpdated }) {
 
           {team?.isOwner ? (
             <div className="space-y-2 rounded-xl border border-white/[0.08] p-3">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#3a2424]">
                 Invite to shared board
               </p>
               <input
@@ -259,7 +259,7 @@ export default function TeamSettings({ open, team, onClose, onUpdated }) {
                 Create invite token
               </button>
               {(team?.invites || []).length ? (
-                <ul className="space-y-1 pt-2 text-[11px] text-zinc-500">
+                <ul className="space-y-1 pt-2 text-[11px] text-[#3a2424]">
                   {team.invites.map((i) => (
                     <li key={i.id || i.token}>
                       Pending: {i.email} · token {String(i.token).slice(0, 8)}…
@@ -271,7 +271,7 @@ export default function TeamSettings({ open, team, onClose, onUpdated }) {
           ) : null}
 
           <div className="space-y-2 rounded-xl border border-white/[0.08] p-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#3a2424]">
               Accept invite
             </p>
             <input
@@ -292,7 +292,7 @@ export default function TeamSettings({ open, team, onClose, onUpdated }) {
         </div>
 
         <div className="flex justify-end gap-2 border-t border-white/[0.08] px-4 py-3">
-          <button type="button" onClick={onClose} className="px-3 py-2 text-xs text-zinc-400">
+          <button type="button" onClick={onClose} className="px-3 py-2 text-xs text-[#3a2424]">
             Close
           </button>
           {team?.isOwner ? (

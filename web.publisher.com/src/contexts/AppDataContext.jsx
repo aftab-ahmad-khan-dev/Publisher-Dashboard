@@ -1474,3 +1474,8 @@ export function useAppData() {
   if (!ctx) throw new Error('useAppData must be used within AppDataProvider')
   return ctx
 }
+
+/** Safe outside AppDataProvider (e.g. Admin Panel). Returns null when absent. */
+export function useAppDataOptional() {
+  return useContext(AppDataContext)
+}

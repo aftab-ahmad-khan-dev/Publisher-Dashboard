@@ -34,8 +34,8 @@ export default class AppErrorBoundary extends Component {
           <h1 className="mt-5 font-display text-xl font-bold text-white">
             We hit a snag
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-400">
-            The app ran into an unexpected error. Your work is not lost — refresh
+          <p className="mt-2 text-sm font-medium leading-relaxed text-[#eeead7]">
+            The app ran into an unexpected error. Your work is not lost. Refresh
             to continue.
           </p>
           <p className="mt-4 rounded-lg border border-rose-500/20 bg-rose-500/[0.06] px-3 py-2 text-left font-mono text-[11px] leading-relaxed text-rose-200/90 break-words">

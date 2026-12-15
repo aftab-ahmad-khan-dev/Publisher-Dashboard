@@ -124,12 +124,12 @@ export default function LeadLog({ leads, onOpenLead, onStageChange }) {
             </option>
           ))}
         </select>
-        <span className="text-xs text-zinc-500">{filtered.length} rows</span>
+        <span className="text-xs text-[#3a2424]">{filtered.length} rows</span>
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
         <table className="min-w-full text-left text-xs">
-          <thead className="bg-white/[0.03] text-[10px] uppercase tracking-wide text-zinc-500">
+          <thead className="bg-white/[0.03] text-[10px] uppercase tracking-wide text-[#3a2424]">
             <tr>
               {COLUMNS.map((col) => (
                 <th key={col.key} className="whitespace-nowrap px-3 py-2.5 font-semibold">

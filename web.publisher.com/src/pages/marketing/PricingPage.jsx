@@ -81,7 +81,7 @@ export default function PricingPage() {
         <h1 className="font-display mx-auto mt-3 max-w-2xl text-4xl font-extrabold tracking-tight text-[#2D0000] sm:text-5xl">
           Plans that scale with how you ship.
         </h1>
-        <p className="mx-auto mt-4 max-w-xl text-base text-[#5a6258]">
+        <p className="mx-auto mt-4 max-w-xl text-base text-[#3a2424]">
           Starter $19.99 · Growth $39.99 · Pro $49.99. Pay by JazzCash, UBL, NayaPay, or Meezan —
           send your receipt on WhatsApp {WHATSAPP_DISPLAY} and we activate your plan.
         </p>
@@ -103,10 +103,10 @@ export default function PricingPage() {
               </span>
             )}
             <h2 className="font-display text-lg font-bold text-[#2D0000]">{t.name}</h2>
-            <p className="mt-1 text-sm text-[#5a6258]">{t.blurb}</p>
+            <p className="mt-1 text-sm text-[#3a2424]">{t.blurb}</p>
             <div className="mt-5 flex items-end gap-1.5">
               <span className="font-display text-4xl font-extrabold text-[#2D0000]">{t.price}</span>
-              <span className="pb-1 text-xs text-[#5a6258]">/ {t.cadence}</span>
+              <span className="pb-1 text-xs text-[#3a2424]">/ {t.cadence}</span>
             </div>
             <ul className="mt-6 flex-1 space-y-3">
               {t.features.map((f) => (
@@ -134,7 +134,7 @@ export default function PricingPage() {
             </a>
             <Link
               to={`/sign-up?plan=${t.id}`}
-              className="mt-3 text-center text-xs font-medium text-[#5a6258] hover:text-[#4a3a3a]"
+              className="mt-3 text-center text-xs font-medium text-[#3a2424] hover:text-[#4a3a3a]"
             >
               Or create an account first
             </Link>
@@ -147,7 +147,7 @@ export default function PricingPage() {
           <h2 className="font-display text-2xl font-extrabold text-[#2D0000] sm:text-3xl">
             Pay by bank transfer
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-[#5a6258]">
+          <p className="mx-auto mt-3 max-w-xl text-sm text-[#3a2424]">
             Transfer, then send your receipt on WhatsApp {WHATSAPP_DISPLAY}. We activate your plan —
             no card required.
           </p>
@@ -168,15 +168,15 @@ export default function PricingPage() {
               className="rounded-2xl border border-[#757D6F]/25 bg-[#F7F4EA] p-4"
             >
               <p className="text-sm font-semibold text-[#2D0000]">{acct.label}</p>
-              <p className="mt-1 text-xs text-[#5a6258]">Name: {acct.name}</p>
-              <p className="text-xs text-[#5a6258]">
+              <p className="mt-1 text-xs text-[#3a2424]">Name: {acct.name}</p>
+              <p className="text-xs text-[#3a2424]">
                 {acct.iban ? 'Account' : 'Number'}: {acct.number}
               </p>
               {acct.iban && (
-                <p className="break-all text-[11px] text-[#5a6258]">IBAN: {acct.iban}</p>
+                <p className="break-all text-[11px] text-[#3a2424]">IBAN: {acct.iban}</p>
               )}
               {acct.branch && (
-                <p className="text-[11px] text-[#5a6258]">Branch: {acct.branch}</p>
+                <p className="text-[11px] text-[#3a2424]">Branch: {acct.branch}</p>
               )}
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
@@ -210,7 +210,7 @@ export default function PricingPage() {
             <h2 className="font-display mt-2 text-2xl font-extrabold text-[#2D0000] sm:text-3xl">
               Custom · Enterprise · CRM · SaaS builds
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#5a6258]">
+            <p className="mt-3 text-sm leading-relaxed text-[#3a2424]">
               Need a tailored product, internal CRM, multi-tenant SaaS, or enterprise delivery —
               not just Publisher Suite seats? We design and ship custom software scoped to your niche.
             </p>

@@ -11,6 +11,7 @@ import {
   isThreadsConfigured,
 } from './platforms.js'
 import { isRedditPlaceholder, resolveRedditCredentials } from './redditSetup.js'
+import { openSecretSections, sealSecretSections } from './tokenVault.js'
 
 const DEFAULT_CONFIG = {
   meta: { appId: '', appSecret: '', pageToken: '', connected: false },
@@ -78,6 +79,16 @@ const REDDIT_SECRET_FIELDS = ['clientSecret', 'refreshToken']
 const GMAIL_SECRET_FIELDS = ['clientSecret', 'accessToken', 'refreshToken']
 const PINTEREST_SECRET_FIELDS = ['accessToken']
 const THREADS_SECRET_FIELDS = ['accessToken']
+
+/** Fields encrypted at rest in ApiConfig (see tokenVault.js). */
+export const API_CONFIG_SECRET_FIELDS = {
+  meta: META_SECRET_FIELDS,
+  linkedin: LINKEDIN_SECRET_FIELDS,
+  reddit: REDDIT_SECRET_FIELDS,
+  pinterest: PINTEREST_SECRET_FIELDS,
+  threads: THREADS_SECRET_FIELDS,
+  gmail: GMAIL_SECRET_FIELDS,
+}
 
 export function withDerivedFlags(config) {
   const linkedinReady = isLinkedInConfigured(config.linkedin)
@@ -298,7 +309,8 @@ function fillFromEnv(config) {
 }
 
 export async function getWorkspaceConfig(workspaceId) {
-  const doc = await ApiConfig.findOne({ workspaceId }).lean()
+  const raw = await ApiConfig.findOne({ workspaceId }).lean()
+  const doc = openSecretSections(raw, API_CONFIG_SECRET_FIELDS)
   const base = docToConfig(doc) || { ...DEFAULT_CONFIG }
   return withDerivedFlags(fillFromEnv(base))
 }
@@ -309,7 +321,9 @@ async function loadRawDoc(workspaceId) {
 
 export async function saveWorkspaceConfig(workspaceId, config) {
   const existing = (await loadRawDoc(workspaceId))?.toObject?.() || null
-  const prev = docToConfig(existing) || DEFAULT_CONFIG
+  const prev =
+    docToConfig(openSecretSections(existing, API_CONFIG_SECRET_FIELDS, { keepOnError: true })) ||
+    DEFAULT_CONFIG
 
   const next = withDerivedFlags({
     meta: mergeSection(prev.meta, config.meta || {}, META_SECRET_FIELDS),
@@ -335,7 +349,7 @@ export async function saveWorkspaceConfig(workspaceId, config) {
 
   await ApiConfig.findOneAndUpdate(
     { workspaceId },
-    {
+    sealSecretSections({
       workspaceId,
       meta: next.meta,
       linkedin: next.linkedin,
@@ -348,7 +362,7 @@ export async function saveWorkspaceConfig(workspaceId, config) {
       notificationsEnabled: next.notificationsEnabled,
       defaults: next.defaults,
       emailNudges: next.emailNudges,
-    },
+    }, API_CONFIG_SECRET_FIELDS, existing),
     { upsert: true, new: true },
   )
 
@@ -469,7 +483,9 @@ export async function saveGmailConfig(workspaceId, gmailPatch) {
   // (that was pairing a new Client ID with an old .env secret).
   const existing = await loadRawDoc(workspaceId)
   const raw = existing?.toObject?.() || existing || null
-  const prev = docToConfig(raw) || { ...DEFAULT_CONFIG }
+  const prev =
+    docToConfig(openSecretSections(raw, API_CONFIG_SECRET_FIELDS, { keepOnError: true })) ||
+    { ...DEFAULT_CONFIG }
 
   const nextId =
     gmailPatch?.clientId != null ? String(gmailPatch.clientId).trim() : null
@@ -511,7 +527,7 @@ export async function saveGmailConfig(workspaceId, gmailPatch) {
 
   await ApiConfig.findOneAndUpdate(
     { workspaceId },
-    {
+    sealSecretSections({
       workspaceId,
       gmail: nextGmail,
       meta: prev.meta,
@@ -524,7 +540,7 @@ export async function saveGmailConfig(workspaceId, gmailPatch) {
       notificationsEnabled: prev.notificationsEnabled,
       defaults: prev.defaults,
       emailNudges: prev.emailNudges,
-    },
+    }, API_CONFIG_SECRET_FIELDS, raw),
     { upsert: true, new: true },
   )
 

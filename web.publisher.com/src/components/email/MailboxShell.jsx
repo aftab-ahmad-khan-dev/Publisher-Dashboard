@@ -1,6 +1,17 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 const FOLDERS = [
+  {
+    id: 'inbox',
+    label: 'Inbox',
+    icon: (
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M2.25 13.5h3.86a2.25 2.25 0 012.012 1.244l.256.512a2.25 2.25 0 002.013 1.244h3.218a2.25 2.25 0 002.013-1.244l.256-.512a2.25 2.25 0 012.013-1.244h3.859M3.75 6.75h16.5A1.5 1.5 0 0121.75 8.25v9a2.25 2.25 0 01-2.25 2.25H4.5A2.25 2.25 0 012.25 17.25v-9a1.5 1.5 0 011.5-1.5z"
+      />
+    ),
+  },
   {
     id: 'queued',
     label: 'Queued',
@@ -69,13 +80,53 @@ const FOLDERS = [
   },
 ]
 
-const MEETING_FILTERS = [
+const LIST_CHIPS = [
   { id: 'all', label: 'All' },
-  { id: 'none', label: 'No meeting' },
-  { id: 'invited', label: 'Invited' },
-  { id: 'link_clicked', label: 'Clicked' },
-  { id: 'scheduled', label: 'Booked' },
+  { id: 'unread', label: 'Unread' },
+  { id: 'campaigns', label: 'Campaigns' },
+  { id: 'replies', label: 'Replies' },
+  { id: 'starred', label: 'Starred' },
 ]
+
+const LABELS = [
+  { id: 'campaigns', label: 'Campaigns', color: '#6d0808' },
+  { id: 'warm', label: 'Warm', color: '#a86a64' },
+  { id: 'booked', label: 'Booked', color: '#5a6b52' },
+]
+
+const STAR_KEY = 'publisher-mail-stars'
+
+function readStars() {
+  try {
+    const raw = sessionStorage.getItem(STAR_KEY)
+    const ids = JSON.parse(raw || '[]')
+    return new Set(Array.isArray(ids) ? ids : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function isUnread(m) {
+  return !((m.openCount || 0) > 0 || m.status === 'opened' || m.status === 'clicked')
+}
+
+function isWarm(m) {
+  return (
+    (m.openCount || 0) > 0 ||
+    m.status === 'opened' ||
+    m.status === 'clicked' ||
+    m.meetingStatus === 'invited' ||
+    m.meetingStatus === 'link_clicked'
+  )
+}
+
+function isBooked(m) {
+  return m.meetingStatus === 'scheduled' || m.meetingStatus === 'completed'
+}
+
+function isReply(m) {
+  return (m.openCount || 0) > 0 || (m.clickCount || 0) > 0 || (m.meetingStatus && m.meetingStatus !== 'none')
+}
 
 function folderIcon(path) {
   return (
@@ -110,7 +161,7 @@ function relativeTime(iso) {
 }
 
 function absoluteTime(iso) {
-  if (!iso) return '—'
+  if (!iso) return '-'
   try {
     return new Date(iso).toLocaleString(undefined, {
       weekday: 'short',
@@ -121,7 +172,7 @@ function absoluteTime(iso) {
       minute: '2-digit',
     })
   } catch {
-    return '—'
+    return '-'
   }
 }
 
@@ -167,10 +218,10 @@ function CapMeter({ sent = 0, cap = 200 }) {
   return (
     <div className="mail-cap" title="Emails sent in the last 24 hours">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className={`text-[10px] font-medium ${full ? 'text-amber-300' : 'text-zinc-500'}`}>
+        <span className={`text-[10px] font-medium ${full ? 'text-amber-300' : 'text-[#3a2424]'}`}>
           Daily send
         </span>
-        <span className="text-[10px] tabular-nums text-zinc-400">
+        <span className="text-[10px] tabular-nums text-[#3a2424]">
           {used}/{limit}
         </span>
       </div>
@@ -229,19 +280,62 @@ export default function MailboxShell({
   const reading = Boolean(selectedId)
   const showReader = Boolean(selectedId && detail?.recipient)
   const readerLoading = Boolean(selectedId && !detail?.recipient)
+  const [listChip, setListChip] = useState('all')
+  const [activeLabel, setActiveLabel] = useState(null)
+  const [starredIds, setStarredIds] = useState(readStars)
+
+  const toggleStar = (id, event) => {
+    event.stopPropagation()
+    setStarredIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      try {
+        sessionStorage.setItem(STAR_KEY, JSON.stringify([...next]))
+      } catch {
+        /* ignore quota */
+      }
+      return next
+    })
+  }
+
+  const selectLabel = (id) => {
+    const next = activeLabel === id ? null : id
+    setActiveLabel(next)
+    if (next === 'booked') onMeetingFilterChange?.('scheduled')
+    else if (mailboxMeetingFilter !== 'all') onMeetingFilterChange?.('all')
+  }
 
   const activeFolder = useMemo(
-    () => FOLDERS.find((f) => f.id === folder) || FOLDERS[1],
+    () => FOLDERS.find((f) => f.id === folder) || FOLDERS[0],
     [folder],
   )
 
+  const visibleMessages = useMemo(() => {
+    return messages.filter((m) => {
+      if (activeLabel === 'campaigns' && !m.campaignId) return false
+      if (activeLabel === 'warm' && !isWarm(m)) return false
+      if (activeLabel === 'booked' && !isBooked(m)) return false
+      if (listChip === 'unread' && !isUnread(m)) return false
+      if (listChip === 'campaigns' && !m.campaignId) return false
+      if (listChip === 'replies' && !isReply(m)) return false
+      if (listChip === 'starred' && !starredIds.has(m.id)) return false
+      return true
+    })
+  }, [messages, activeLabel, listChip, starredIds])
+
+  const unreadCount = useMemo(() => messages.filter(isUnread).length, [messages])
+
   const rangeLabel = useMemo(() => {
+    if (listChip !== 'all' || activeLabel) {
+      return `${visibleMessages.length} shown`
+    }
     if (!mailboxTotal) return '0 messages'
     const pageSize = messages.length || 40
     const from = (mailboxPage - 1) * pageSize + 1
     const to = Math.min(mailboxTotal, from + messages.length - 1)
-    return `${from}–${to} of ${mailboxTotal}`
-  }, [mailboxTotal, mailboxPage, messages.length])
+    return `${from}-${to} of ${mailboxTotal}`
+  }, [mailboxTotal, mailboxPage, messages.length, visibleMessages.length, listChip, activeLabel])
 
   // Keyboard: ↑/↓ navigate, Esc clears, R refresh, J junk (when reading)
   useEffect(() => {
@@ -260,22 +354,22 @@ export default function MailboxShell({
         onRefresh?.()
         return
       }
-      if (!messages.length) return
-      const idx = messages.findIndex((m) => m.id === selectedId)
+      if (!visibleMessages.length) return
+      const idx = visibleMessages.findIndex((m) => m.id === selectedId)
       if (e.key === 'ArrowDown' || e.key === 'j') {
         e.preventDefault()
-        const next = messages[Math.min(messages.length - 1, Math.max(0, idx) + 1)]
+        const next = visibleMessages[Math.min(visibleMessages.length - 1, Math.max(0, idx) + 1)]
         if (next) onSelectMessage?.(next.id)
       } else if (e.key === 'ArrowUp' || e.key === 'k') {
         e.preventDefault()
-        const prev = messages[Math.max(0, (idx < 0 ? 0 : idx) - 1)]
+        const prev = visibleMessages[Math.max(0, (idx < 0 ? 0 : idx) - 1)]
         if (prev) onSelectMessage?.(prev.id)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [
-    messages,
+    visibleMessages,
     selectedId,
     selectMode,
     exitSelectMode,
@@ -286,7 +380,7 @@ export default function MailboxShell({
   const recipient = detail?.recipient
 
   return (
-    <div className={`mail-shell ${reading ? 'mail-shell--reading' : ''}`}>
+    <div className={`mail-shell mail-shell--split ${reading ? 'mail-shell--reading' : ''}`}>
       {/* Folders */}
       <aside className="mail-folders">
         <div className="p-3 pb-2">
@@ -296,7 +390,7 @@ export default function MailboxShell({
         </div>
         <nav className="saas-scroll flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
           {FOLDERS.map((f) => {
-            const count = folderCounts[f.id]
+            const count = f.id === 'inbox' ? (folderCounts.inbox ?? folderCounts.all) : folderCounts[f.id]
             const active = folder === f.id
             return (
               <button
@@ -318,13 +412,31 @@ export default function MailboxShell({
             )
           })}
         </nav>
+        <div className="mail-labels">
+          <p className="mail-labels__title">Labels</p>
+          {LABELS.map((label) => {
+            const active = activeLabel === label.id
+            return (
+              <button
+                key={label.id}
+                type="button"
+                onClick={() => selectLabel(label.id)}
+                className={`mail-label ${active ? 'mail-label--active' : ''}`}
+              >
+                <span className="mail-label__dot" style={{ background: label.color }} />
+                <span className="truncate">{label.label}</span>
+              </button>
+            )
+          })}
+        </div>
         <div className="border-t border-white/[0.06] p-3">
           <CapMeter sent={sent24h} cap={dailyCap} />
         </div>
       </aside>
 
+      <div className="mail-split min-h-0 min-w-0">
       {/* Message list */}
-      <section className={`mail-list-pane ${reading ? 'mail-list-pane--dim' : ''}`}>
+      <section className={`mail-split__list mail-list-pane ${reading ? 'mail-list-pane--dim' : ''}`}>
         <div className="mail-toolbar">
           <div className="mail-search">
             <svg className="mail-search__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -382,25 +494,31 @@ export default function MailboxShell({
               value={folder}
               onChange={(e) => onFolderChange(e.target.value)}
             >
-              {FOLDERS.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.label}
-                  {folderCounts[f.id] ? ` (${folderCounts[f.id]})` : ''}
-                </option>
-              ))}
+              {FOLDERS.map((f) => {
+                const count = f.id === 'inbox' ? (folderCounts.inbox ?? folderCounts.all) : folderCounts[f.id]
+                return (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                    {count ? ` (${count})` : ''}
+                  </option>
+                )
+              })}
             </select>
           </div>
         </div>
 
         <div className="mail-filters">
-          {MEETING_FILTERS.map((f) => (
+          {LIST_CHIPS.map((chip) => (
             <button
-              key={f.id}
+              key={chip.id}
               type="button"
-              onClick={() => onMeetingFilterChange(f.id)}
-              className={`mail-filter ${mailboxMeetingFilter === f.id ? 'mail-filter--active' : ''}`}
+              onClick={() => setListChip(chip.id)}
+              className={`mail-filter ${listChip === chip.id ? 'mail-filter--active' : ''}`}
             >
-              {f.label}
+              {chip.label}
+              {chip.id === 'unread' && unreadCount > 0 ? (
+                <span className="mail-filter__count">{unreadCount > 99 ? '99+' : unreadCount}</span>
+              ) : null}
             </button>
           ))}
         </div>
@@ -418,7 +536,7 @@ export default function MailboxShell({
               Select all
             </label>
             {selectedCount > 0 ? (
-              <span className="text-[11px] text-zinc-500">{selectedCount} selected</span>
+              <span className="text-[11px] text-[#3a2424]">{selectedCount} selected</span>
             ) : null}
             <div className="ml-auto flex flex-wrap gap-1.5">
               {selectedCount > 0 &&
@@ -462,22 +580,22 @@ export default function MailboxShell({
               <p className="mail-empty__desc">Set VITE_API_BASE_URL to load your mailbox.</p>
             </div>
           ) : null}
-          {live && messages.length === 0 ? (
+          {live && visibleMessages.length === 0 ? (
             <div className="mail-empty">
               <p className="mail-empty__title">No messages</p>
               <p className="mail-empty__desc">
-                {mailboxQuery || mailboxMeetingFilter !== 'all'
+                {mailboxQuery || mailboxMeetingFilter !== 'all' || listChip !== 'all' || activeLabel
                   ? 'Nothing matches this search or filter.'
                   : `${activeFolder.label} is empty. Compose a campaign to start outreach.`}
               </p>
-              {!mailboxQuery && mailboxMeetingFilter === 'all' ? (
+              {!mailboxQuery && mailboxMeetingFilter === 'all' && listChip === 'all' && !activeLabel ? (
                 <button type="button" className="btn-primary mt-4 px-3 py-1.5 text-xs" onClick={onCompose}>
                   New message
                 </button>
               ) : null}
             </div>
           ) : null}
-          {messages.map((m) => {
+          {visibleMessages.map((m) => {
             const active = selectedId === m.id
             const checked = selectMode && selectedMailIds.has(m.id)
             const failed = m.status === 'failed'
@@ -514,7 +632,9 @@ export default function MailboxShell({
                   }}
                 >
                   <div className="mail-row__top">
-                    <p className="mail-row__name">{m.name || m.email}</p>
+                    <p className={`mail-row__name ${isUnread(m) ? 'mail-row__name--unread' : ''}`}>
+                      {m.name || m.email}
+                    </p>
                     <time className="mail-row__time" dateTime={m.sentAt || m.createdAt || undefined}>
                       {relativeTime(m.sentAt || m.createdAt || m.updatedAt)}
                     </time>
@@ -533,13 +653,24 @@ export default function MailboxShell({
                     ) : null}
                   </div>
                 </button>
+                <button
+                  type="button"
+                  className={`mail-star ${starredIds.has(m.id) ? 'mail-star--on' : ''}`}
+                  aria-label={starredIds.has(m.id) ? 'Unstar message' : 'Star message'}
+                  aria-pressed={starredIds.has(m.id)}
+                  onClick={(event) => toggleStar(m.id, event)}
+                >
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill={starredIds.has(m.id) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={1.75}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+                  </svg>
+                </button>
               </div>
             )
           })}
         </div>
 
         <div className="mail-pager">
-          <p className="text-[11px] text-zinc-500">{rangeLabel}</p>
+          <p className="text-[11px] text-[#3a2424]">{rangeLabel}</p>
           <div className="flex gap-1">
             <button
               type="button"
@@ -562,7 +693,7 @@ export default function MailboxShell({
       </section>
 
       {/* Reader */}
-      <section className={`mail-reader ${reading ? 'mail-reader--open' : ''}`}>
+      <section className={`mail-split__reader mail-reader ${reading ? 'mail-reader--open' : ''}`}>
         {readerLoading ? (
           <div className="mail-reader__empty">
             <p className="mail-empty__title">Loading message…</p>
@@ -605,12 +736,12 @@ export default function MailboxShell({
                     {recipient.renderedSubject || 'No subject'}
                   </h2>
                   <p className="mail-reader__to">
-                    <span className="text-zinc-500">To</span>{' '}
+                    <span className="text-[#3a2424]">To</span>{' '}
                     <span className="font-medium text-zinc-200">
                       {recipient.name || recipient.email}
                     </span>
                     {recipient.name ? (
-                      <span className="text-zinc-500"> · {recipient.email}</span>
+                      <span className="text-[#3a2424]"> · {recipient.email}</span>
                     ) : null}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -619,10 +750,10 @@ export default function MailboxShell({
                       <StatusChip status={recipient.meetingStatus} />
                     ) : null}
                     {recipient.company ? (
-                      <span className="text-[11px] text-zinc-500">{recipient.company}</span>
+                      <span className="text-[11px] text-[#3a2424]">{recipient.company}</span>
                     ) : null}
                     {recipient.location ? (
-                      <span className="text-[11px] text-zinc-500">{recipient.location}</span>
+                      <span className="text-[11px] text-[#3a2424]">{recipient.location}</span>
                     ) : null}
                   </div>
                 </div>
@@ -704,6 +835,7 @@ export default function MailboxShell({
           </>
         )}
       </section>
+      </div>
     </div>
   )
 }

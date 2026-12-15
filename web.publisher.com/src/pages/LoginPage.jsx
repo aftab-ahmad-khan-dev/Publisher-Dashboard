@@ -21,9 +21,9 @@ export default function LoginPage() {
         <div>
           <h2 className="max-w-lg text-[2.5rem] font-semibold leading-[1.12] tracking-tight text-white">
             Publish once.
-            <span className="mt-1 block text-zinc-400">Reach everywhere.</span>
+            <span className="mt-1 block text-[#3a2424]">Reach everywhere.</span>
           </h2>
-          <p className="mt-5 max-w-md text-sm leading-relaxed text-zinc-500">
+          <p className="mt-5 max-w-md text-sm leading-relaxed text-[#3a2424]">
             Meta Suite, LinkedIn, Reddit, and email — one workspace per team, built for modern brands.
           </p>
         </div>
@@ -36,7 +36,7 @@ export default function LoginPage() {
           <div className="mb-8 lg:hidden">
             <BrandLogo className="mb-5 h-11 w-11" />
             <h1 className="text-2xl font-semibold tracking-tight text-white">Welcome back</h1>
-            <p className="mt-1 text-sm text-zinc-500">Sign in to your workspace</p>
+            <p className="mt-1 text-sm text-[#3a2424]">Sign in to your workspace</p>
           </div>
 
           <div className="login-card p-6 sm:p-8">

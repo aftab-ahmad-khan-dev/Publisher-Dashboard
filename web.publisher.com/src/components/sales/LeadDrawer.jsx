@@ -8,7 +8,7 @@ import {
 
 const fieldClass =
   'w-full rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 py-2 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-white/20'
-const labelClass = 'mb-1 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500'
+const labelClass = 'mb-1 block text-[10px] font-semibold uppercase tracking-wide text-[#3a2424]'
 
 function Field({ label, children }) {
   return (
@@ -57,7 +57,7 @@ export default function LeadDrawer({
               {isCreate ? 'New lead' : form.name || 'Lead'}
             </h2>
             {!isCreate && lead?.dateCreated ? (
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-[#3a2424]">
                 Created {new Date(lead.dateCreated).toLocaleDateString()}
               </p>
             ) : null}
@@ -65,7 +65,7 @@ export default function LeadDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-zinc-400 hover:bg-white/[0.06] hover:text-white"
+            className="rounded-lg p-2 text-[#3a2424] hover:bg-white/[0.06] hover:text-white"
           >
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -75,7 +75,7 @@ export default function LeadDrawer({
 
         <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4">
           <section className="space-y-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">Contact</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#3a2424]">Contact</p>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Lead name">
                 <input className={fieldClass} value={form.name} onChange={(e) => set('name', e.target.value)} />
@@ -140,7 +140,7 @@ export default function LeadDrawer({
           </section>
 
           <section className="space-y-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">Dates</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#3a2424]">Dates</p>
             <div className="grid grid-cols-2 gap-3">
               <Field label="First contact">
                 <input
@@ -178,7 +178,7 @@ export default function LeadDrawer({
           </section>
 
           <section className="space-y-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">Outcomes</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#3a2424]">Outcomes</p>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Meeting status">
                 <select
@@ -235,7 +235,7 @@ export default function LeadDrawer({
           </section>
 
           <section className="space-y-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">Money</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#3a2424]">Money</p>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Deposit">
                 <input
@@ -315,7 +315,7 @@ export default function LeadDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg px-3 py-2 text-xs font-semibold text-zinc-400 hover:text-white"
+              className="rounded-lg px-3 py-2 text-xs font-semibold text-[#3a2424] hover:text-white"
             >
               Cancel
             </button>

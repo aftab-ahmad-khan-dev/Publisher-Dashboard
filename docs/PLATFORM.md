@@ -137,7 +137,9 @@ Plans are defined in `api.publisher.com/src/lib/plans.js` and mirrored in `web.p
 - **Effective plan:** admin is always `pro`. Otherwise the plan counts only when `Subscription.status === 'active'`.
 - **Web gating:** `PATH_FEATURE` maps each route to a feature. Locked nav items show a `PlanGate` upsell.
 - **API gating:** `requirePlanFeature(feature)` guards write endpoints (email campaigns, nudges, calendar, sales CRM writes and `/bulk/schedule`). It returns `403 PLAN_REQUIRED`.
+- **AI credits:** each plan has a monthly AI credit allowance (`AI_CREDIT_ALLOWANCES` in `lib/plans.js`: starter 250, growth 800, pro 1800). Credits reset each period with no rollover; costs per action are `AI_CREDIT_COSTS` in `lib/credits.js` (post pack 2, image 6, template video 3, AI video 100, trend scan 1, X post 2, X post with link 25). Only AI actions spend credits: at zero they return `402 CREDITS_EXHAUSTED`, and publishing and scheduled posts are never blocked by credits.
 - **Activation:** the user uploads a payment receipt (`/billing/receipt`, `/billing/submit`). The admin reviews it and activates or rejects it in **Platform Admin**.
+- **Payment details:** bank and wallet details are a platform setting (`PlatformSetting` key `billing.bankDetails`, encrypted at rest with `ENCRYPTION_KEY`) that the admin edits in **Platform Admin > Bank details** (`loadBankDetails()` in `lib/bankSettings.js`, 30s cache). `BANK_DETAILS_JSON` is only a legacy fallback used while no database record exists; copy it once with `node scripts/seed-bank-details.js --apply` (dry run by default). Every settings change is written to `AuditLog` (who, when, key; never values).
 
 ---
 
@@ -166,10 +168,11 @@ Plans are defined in `api.publisher.com/src/lib/plans.js` and mirrored in `web.p
 | `/drafts` | DraftsPage | drafts | Saved compositions |
 | `/scheduled` | ScheduledPage | scheduled | Queue of auto-publishing posts; edit, reschedule missed, delete |
 | `/calendar` | CalendarPage | calendar | Visual publishing timeline |
-| `/api-config` | ApiConfigPage (Integrations) | api | Connect platforms, manage credentials, test connections |
+| `/api-config` | ApiConfigPage (API Config) | api | Advanced: own OAuth app keys, webhooks, scheduling defaults. Not in the nav any more; reached from Connect cards and the redirect after LinkedIn, Reddit or Gmail OAuth |
+| `/connect` | ConnectPage | compose | Every integration in one place, grouped (Social, Email and Google, Guided): summary strip, card per integration with status chip, one primary action, "How it works" help panel, and inline save and Test connection forms for paste-token channels; handles `?connected=` and `?error=` on return |
 | `/guide` | GuidePage | guide | Step-by-step credential setup per platform |
 | `/billing` | BillingPage | billing | Choose a plan and upload a receipt (admin: review receipts) |
-| `/admin/users` | AdminUsersPage | admin | Platform Admin: signups, payments, plan activation |
+| `/admin/users` | AdminUsersPage | admin | Platform Admin: payments, bank details editor, subscriptions, users, audit log |
 
 Unknown dashboard paths redirect to `/overview`; unknown public paths redirect to `/`.
 
@@ -190,8 +193,12 @@ Unknown dashboard paths redirect to `/overview`; unknown public paths redirect t
 | Sales | `routes/sales.js` | Leads CRUD, importable leads, metrics, projection, team (get, update, accept invite), activity log |
 | Billing | `routes/billing.js` | `GET /billing/me`, payment methods, receipt upload, submit, payments review |
 | Admin | `routes/admin.js` | `GET /admin/{users,signups,payments}`, `POST /admin/payments/:id/{activate,reject}` |
+| Admin settings | `routes/adminSettings.js` | `GET/PUT /admin/settings/bank-details`, `GET /admin/audit-log` |
 | Events | `routes/events.js` | `GET /events` (SSE stream, per workspace) |
 | Cron | `routes/cron.js` | `GET /cron/run-scheduler` (Bearer `CRON_SECRET`) |
+| Connect | `routes/connect.js` | `GET /connect/channels` (`?refresh=1` re-syncs from Zernio), `POST /connect/:provider/start` → `{ authUrl }` (active plan, per-plan account limit), `DELETE /connect/:provider` (`?accountId=` optional, no plan needed) |
+| AI studio | `routes/ai.js` | `GET /ai/credits`, `POST /ai/ideas`, `GET /ai/ideas?status=`, `PATCH /ai/ideas/:id`, `POST /ai/ideas/:id/approve`, `POST /ai/ideas/:id/reject`, `GET /ai/usage?days=30` (all need an active plan with compose; see below) |
+| Webhooks | `server.js` → `routes/connect.js` (public) | `POST /api/webhooks/zernio`: raw body, `X-Zernio-Signature` checked, de-duplicated by event id |
 
 ---
 
@@ -203,7 +210,7 @@ Unknown dashboard paths redirect to `/overview`; unknown public paths redirect t
 | MongoDB Atlas | All persistent data | `db.js`, `lib/dbInit.js`, `models/` | Connection string `DATABASE` |
 | Meta Graph (v21.0) | Facebook Page feed, Instagram media publish, token debug | `publishers/meta.js`, `metaImageUrl.js` | App ID/secret + Page token |
 | Threads | Threads posts | `publishers/threads.js` (`graph.threads.net`) | Access token + user ID |
-| LinkedIn | Member/org posts, image upload, org ACLs | `publishers/linkedin.js`, `linkedinOAuth.js` | OAuth 2.0 (auto refresh) |
+| LinkedIn | Member/org posts, image upload, org ACLs | `publishers/linkedin.js`, `linkedinOAuth.js` | OAuth 2.0 with signed `state` (auto refresh) |
 | Reddit | Subreddit submissions | `publishers/reddit.js`, `redditOAuth.js` | OAuth refresh token |
 | Pinterest | Pins to a board | `publishers/pinterest.js` | Access token + board ID |
 | Quora | Guided posting (no public write API) | `publishers/quora.js` | Profile URL only |
@@ -216,7 +223,51 @@ Unknown dashboard paths redirect to `/overview`; unknown public paths redirect t
 | PWA / Service Worker | Installable app, OS notifications | `vite.config.js`, `src/sw.js`, `lib/notifications.js` | Browser Notification API (no third-party push SDK) |
 | SSE | Real-time publish, email and campaign events | `routes/events.js`, `lib/events.js` | Clerk token via `?__token=` |
 
-Per-workspace credentials are stored in the `ApiConfig` model. Environment variables act as server-wide defaults.
+Per-workspace credentials are stored in the `ApiConfig` model, with secret and token fields encrypted at rest (AES-256-GCM, `ENCRYPTION_KEY`, `lib/tokenVault.js`). Environment variables act as server-wide defaults.
+
+### Connectors (`api.publisher.com/src/connectors/`)
+
+One adapter contract for every channel, documented at the top of `connectors/index.js`: `capabilities()`, `connect(ctx) → { authUrl }`, `handleCallback()`, `status(ctx)`, `publish(ctx, post)`, `disconnect(ctx)`. The registry is keyed by channel id.
+
+| Channel | Adapter | How it connects | Publishing |
+|---------|---------|-----------------|-----------|
+| TikTok, X | `zernio.js` | Zernio hosted connect (`GET /v1/connect/{platform}`), one Zernio profile per workspace (`externalId` = workspaceId) | Scheduler calls the adapter (`POST /v1/posts`) from `lib/publishers/index.js` |
+| Instagram, Facebook, Threads, Pinterest | `zernio.js` (optional) | Off (`ENABLE_OPTIONAL_CHANNELS = false`) until their publishing moves to Zernio | Legacy paste-token publishers, unchanged |
+| LinkedIn, Reddit, Gmail | `native.js` | Existing OAuth code in `lib/*OAuth.js`; callback lands on `/api-config` | Existing publishers, unchanged |
+
+- Zernio holds the platform tokens. We store only ids (`ChannelConnection`, `ConnectorProfile`). Only `ZERNIO_API_KEY` and `ZERNIO_WEBHOOK_SECRET` are env values.
+- Account limits per plan come from `ZERNIO_ACCOUNT_LIMITS` in `lib/plans.js` (starter 3, growth 8, pro 20; owner to confirm) and are checked when a connect starts.
+- Webhook events `account.connected` and `account.disconnected` update the workspace that owns the Zernio profile. `GET /connect/channels?refresh=1` also pulls `GET /v1/accounts`, so local setups without a public webhook URL still update.
+
+#### Integration catalog (`connectors/catalog.js`)
+
+`GET /connect/channels` lists every integration, not only adapters. Adapter channels come first (existing fields unchanged), then catalog entries for ids no adapter lists. When `ENABLE_OPTIONAL_CHANNELS` is switched on, the Zernio adapter replaces the paste-token entry for that id.
+
+Response: `{ ok, plan, limit, used, channels: [...] }`. Each channel:
+
+| Field | Meaning |
+|-------|---------|
+| `id`, `label`, `description` | `tiktok`, `x`, `linkedin`, `reddit`, `gmail`, `facebook`, `instagram`, `threads`, `pinterest`, `google`, `quora`, `linkedin-export` |
+| `via`, `feature`, `available`, `countsTowardLimit`, `accounts` | As before. Catalog entries use `via` `config` (paste token), `guide`, or `native` (Google via Gmail) |
+| `status` | `connected`, `needs_reconnect`, `not_connected`; catalog entries add `incomplete` (some values saved) and `not_applicable` (guide only) |
+| `group` | `Social`, `Email and Google`, `Guided` |
+| `method` | `oneclick`, `token`, `guided` |
+| `configSection` | ApiConfig section the card's inline form edits (`meta`, `threads`, `pinterest`, `quora`, `reddit` subreddit) |
+| `connectVia` | Google Calendar and Sheets connect through the `gmail` adapter |
+| `appReady` | Native OAuth only: true when the app id (Reddit: id, secret and subreddit) is available, so Connect can start |
+| `help` | `{ needs[], steps[], unlocks, note?, docUrl?, docLabel? }`, wording from the Setup Guide and API Config page |
+
+Statuses come from `getWorkspaceConfig` with the same readiness checks the `/connections/:platform/test` routes use. Only booleans and non-secret labels are returned; tests in `test/connectCatalog.test.js` check that no secret value appears and that workspaces stay isolated. The Connect page's inline forms reuse the API Config save and test calls (`PUT /config/:section`, `POST /connections/:section/test`) through `AppDataContext`; Disconnect on a paste-token card clears the stored token (`__CLEAR__`).
+
+---
+
+### AI studio (`routes/ai.js`, `src/ai/`, `lib/credits.js`)
+
+- **Gateway** (`src/ai/gateway.js`): `generateText()` calls Claude through the Messages API (`POST https://api.anthropic.com/v1/messages`, headers `x-api-key` and `anthropic-version: 2023-06-01`) with structured JSON output (`output_config.format` json_schema), a 60 second timeout and one retry on timeouts, network errors, 429 and 5xx. Models: `claude-sonnet-5-5` for ideas (with the server-side refusal fallback, `fallbacks: "default"`), `claude-haiku-5-5` for bulk. Errors map to codes: `AI_NOT_CONFIGURED` (503, no `ANTHROPIC_API_KEY`), `AI_PROVIDER_ERROR` / `AI_PROVIDER_AUTH` (502), `AI_TIMEOUT` (504), `AI_REFUSED` (422), `AI_INVALID_OUTPUT` (502). `generateImage()` is a stub that throws `NOT_IMPLEMENTED` (501) until an image provider is added.
+- **Prompt hygiene** (`src/ai/ideas.js`): topic, tone and product text are untrusted. Control characters and fake delimiters are stripped, the text sits inside `<untrusted_input>` tags, and the system prompt tells the model to treat it as data only and answer only with JSON. Output is validated again on the server (per-channel length limits, X 280; ideas that break a limit are dropped). Prompts and keys are never logged; info logs carry model, token counts and duration only.
+- **Credits** (`lib/credits.js`, `lib/creditStore.js`): one `CreditAccount` per workspace with a lazily started monthly period (rolled forward on first use after it ends). `reserve()` is a single conditional `findOneAndUpdate` (period open and `allowance + topups - used - reserved >= cost`), so concurrent jobs cannot overdraft. `settle()` and `refund()` append exactly one closing ledger entry per reservation (unique `finalOf` index) and are idempotent. The credits payload includes `alert`: `none`, `80` (80 percent spent) or `100`.
+- **Ideas and approval:** `POST /ai/ideas` validates input, then reserves one post pack (2 credits per call), generates, saves `AiIdea` rows as `draft`, and settles; any failure refunds. Nothing publishes on its own: `POST /ai/ideas/:id/approve` turns an idea into Drafts (no `scheduledAt`) or ScheduledPosts (with `scheduledAt`) through `lib/postCreate.js`, the same code `PUT /drafts/:clientId` and `POST /schedule` use, with the same checks. Channels whose copy differs get one post each; the response is `{ ok, kind, id, ids }` where `id` is the first post. Tags are appended to every channel except X and Reddit.
+- **Usage:** `GET /ai/usage` returns the period, credits used, settled credits by action, the last 50 ledger entries in the window, and posts published and scheduled (created) in the window.
 
 ---
 
@@ -228,7 +279,7 @@ Per-workspace credentials are stored in the `ApiConfig` model. Environment varia
 |------|-----------|
 | Server | `PORT`, `NODE_ENV`, `LOG_LEVEL`, `NO_COLOR`, `API_PUBLIC_URL`, `WEB_URL`, `WEBHOOK_URL` |
 | Database | `DATABASE` |
-| Auth | `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_SITE`, `OAUTH_STATE_SECRET` |
+| Auth | `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_SITE`, `OAUTH_STATE_SECRET`, `ENCRYPTION_KEY` |
 | Cron / worker | `CRON_SECRET`, `EMAIL_WORKER_MAX_MS` |
 | SMTP | `SMTP_HOST`, `SMTP_PORT`, `SMTP_EMAIL`, `SMTP_PASSWORD`, `FROM_EMAIL` |
 | Meta | `META_APP_ID`, `META_APP_SECRET`, `META_ACCESS_TOKEN`, `META_PAGE_TOKEN` |
@@ -239,6 +290,9 @@ Per-workspace credentials are stored in the `ApiConfig` model. Environment varia
 | Quora | `QUORA_PROFILE_URL`, `QUORA_DEFAULT_TOPIC` |
 | Google | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REDIRECT_URI`, `GMAIL_ACCESS_TOKEN`, `GMAIL_REFRESH_TOKEN`, `GMAIL_FROM_EMAIL`, `GMAIL_SHEETS_WRITEBACK`, `GOOGLE_CALENDAR_BOOKING_URL` |
 | Cloudinary | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_UPLOAD_PRESET` |
+| Zernio | `ZERNIO_API_KEY` (platform key; unset hides TikTok and X as "Not available yet"), `ZERNIO_WEBHOOK_SECRET` (unset makes the webhook return 503) |
+| AI studio | `ANTHROPIC_API_KEY` (platform key for AI ideas; unset makes AI generation return 503 `AI_NOT_CONFIGURED`, credits and usage still work), `OPENAI_API_KEY` (reserved for AI images, not read yet) |
+| Billing | `BANK_DETAILS_JSON` (legacy fallback only, used when no `billing.bankDetails` database setting exists; JSON array served by `GET /billing/banks`; ids must be `jazzcash`, `ubl`, `nayapay` or `meezan`; unset means the billing page shows "payment details unavailable, contact support") |
 | Platform (auto) | `VERCEL`, `VERCEL_REGION`, `AWS_REGION`, `AWS_LAMBDA_FUNCTION_NAME` |
 
 ### Web — `web.publisher.com/.env.local`
@@ -274,6 +328,12 @@ Per-workspace credentials are stored in the `ApiConfig` model. Environment varia
 | Subscription | Workspace plan | `plan`, `status`, `activatedAt`, `activatedBy` |
 | PaymentSubmission | Receipt awaiting review | `planRequested`, `receiptUrl`, `status`, `reviewedBy`, `rejectReason` |
 | WorkspaceMigration | One-time tenant migration record | `clerkUserId`+`fromWorkspaceId` (unique) |
+| ChannelConnection | One connected account per workspace and channel | `workspaceId`+`provider`+`externalAccountId` (unique), `via`, `status`, `displayName`, `externalProfileId`, `metadata`, `secretData` (encrypted, unused by Zernio) |
+| ConnectorProfile | Workspace to Zernio profile map | `workspaceId`+`provider` (unique), `externalProfileId` |
+| WebhookEvent | Processed webhook ids (replay guard, 14-day TTL) | `provider`+`eventId` (unique) |
+| CreditAccount | AI credit balance per workspace | `workspaceId` (unique), `plan`, `periodStart`, `periodEnd`, `monthlyAllowance`, `used`, `reserved`, `topupBalance`, `topupExpiresAt` |
+| CreditLedger | Append-only AI credit entries | `workspaceId`, `type` (reserve, settle, refund, grant, topup), `action`, `credits`, `refId` (reservation id), `channel`, `status`, `finalOf` (unique, one close per reservation) |
+| AiIdea | AI post idea awaiting approval | `workspaceId`, `batchId`, `topic`, `productRef`, `angle`, `channels`, `copy` (per channel), `tags`, `status` (draft, approved, rejected, scheduled), `creditsCharged` (per generation call), `model`, `result` |
 
 ---
 
@@ -359,7 +419,8 @@ npm run dev:web           # Web on http://localhost:5173
 - **Auth bypass:** works only in dev builds (`import.meta.env.DEV && VITE_DEV_BYPASS_AUTH === 'true'`). Keep it `false` in `.env.local` unless you need it.
 - **Clerk required in production:** without `CLERK_SECRET_KEY`, the API trusts the `X-Workspace-Id` and `X-Admin-Email` headers.
 - **Cron:** `/api/cron/run-scheduler` is open when `CRON_SECRET` is unset. Always set it in production.
-- **OAuth state:** set a dedicated `OAUTH_STATE_SECRET`. The fallbacks reuse other secrets or a dev constant.
+- **OAuth state:** LinkedIn, Reddit and Gmail all use the same stateless HMAC-SHA256 `state` (`lib/oauthState.js`). It carries the workspace, the provider, a nonce and a 10-minute expiry, signed with `OAUTH_STATE_SECRET` or a key derived from `ENCRYPTION_KEY`. In production, starting a connect throws if neither is set. The state is not yet tied to the user's browser (no nonce cookie).
+- **Token encryption:** set `ENCRYPTION_KEY` (32 bytes, hex or base64) on the API. Without it, production refuses to store new secrets. Run `node scripts/encrypt-existing-tokens.js --apply` once to encrypt values saved before encryption.
 - **Public endpoints:** tracking pixel and click redirect, `/api/media/:id` (by ObjectId) and health. Do not store sensitive images in `Media`.
 - **Plan enforcement:** the server enforces plans on email, sales and bulk writes. Publish and schedule endpoints are gated only in the UI.
 - **CORS** reflects any origin (`origin: true`). Auth relies on Bearer tokens, not cookies.

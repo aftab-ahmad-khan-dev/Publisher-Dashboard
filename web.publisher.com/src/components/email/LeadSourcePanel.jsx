@@ -113,7 +113,7 @@ export default function LeadSourcePanel({
             className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition ${
               sourceMode === opt.id
                 ? 'bg-white/[0.1] text-zinc-100 ring-1 ring-white/15'
-                : 'text-zinc-500 hover:text-zinc-300'
+                : 'text-[#3a2424] hover:text-zinc-300'
             }`}
           >
             {opt.label}
@@ -152,7 +152,7 @@ export default function LeadSourcePanel({
           <p className="text-base font-semibold text-white">
             {busy ? 'Parsing workbook…' : 'Drop Excel (.xlsx) here'}
           </p>
-          <p className="mt-1.5 text-xs text-zinc-400">
+          <p className="mt-1.5 text-xs text-[#3a2424]">
             Or CSV / TSV · all worksheets scanned · headers matched by name
           </p>
           <label className="btn-primary mt-4 inline-flex cursor-pointer px-4 py-2 text-sm">
@@ -169,7 +169,7 @@ export default function LeadSourcePanel({
       ) : (
         <div className="saas-content-card p-4">
           <p className="text-sm font-semibold text-white">Paste a workbook link</p>
-          <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+          <p className="mt-1 text-[11px] leading-relaxed text-[#3a2424]">
             Google Sheets (Anyone with the link), or a public Excel (.xlsx) download link
             (Dropbox / OneDrive / direct file URL).
           </p>
@@ -198,7 +198,7 @@ export default function LeadSourcePanel({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-white">Skip already emailed</p>
-            <p className="mt-0.5 text-[11px] text-zinc-500">
+            <p className="mt-0.5 text-[11px] text-[#3a2424]">
               Rows marked email sent in your sheet
             </p>
           </div>
@@ -229,10 +229,10 @@ export default function LeadSourcePanel({
               {meta.stats?.quarantine ?? 0} no email
             </p>
             {meta.source?.fileName && (
-              <span className="text-[10px] text-zinc-500">{meta.source.fileName}</span>
+              <span className="text-[10px] text-[#3a2424]">{meta.source.fileName}</span>
             )}
           </div>
-          <p className="mb-1.5 text-[10px] uppercase tracking-wide text-zinc-500">
+          <p className="mb-1.5 text-[10px] uppercase tracking-wide text-[#3a2424]">
             Worksheets (click to toggle)
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -244,7 +244,7 @@ export default function LeadSourcePanel({
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
                   selectedSheets.includes(s.sheetName)
                     ? 'bg-white/[0.1] text-zinc-100 ring-1 ring-white/15'
-                    : 'bg-white/[0.04] text-zinc-500 hover:text-zinc-300'
+                    : 'bg-white/[0.04] text-[#3a2424] hover:text-zinc-300'
                 }`}
               >
                 {s.sheetName}

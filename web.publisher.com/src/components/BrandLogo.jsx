@@ -1,15 +1,16 @@
-/** Brand mark — same logo as the OG image. */
+/** Brand mark — cream corners clipped into a maroon tile. */
 export default function BrandLogo({ className = 'h-10 w-10' }) {
   return (
-    <img
-      src="/brand-mark.png"
-      alt=""
-      width={40}
-      height={40}
-      decoding="async"
-      className={className}
-      aria-hidden="true"
-      draggable={false}
-    />
+    <span className={`brand-logo-clip ${className}`} aria-hidden="true">
+      <img
+        src="/brand-mark.png"
+        alt=""
+        width={40}
+        height={40}
+        decoding="async"
+        className="brand-logo-clip__img"
+        draggable={false}
+      />
+    </span>
   )
 }

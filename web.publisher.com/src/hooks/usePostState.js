@@ -50,9 +50,11 @@ export const PLATFORM_LIMITS = {
   instagram: 2200,
   facebook: 63206,
   linkedin: 3000,
+  x: 280,
   reddit: 40000,
   pinterest: 500,
   threads: 500,
+  quora: 20000,
 }
 
 export const CROP_HINTS = [

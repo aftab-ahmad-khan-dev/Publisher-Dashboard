@@ -24,7 +24,7 @@ export default function CommunityContentGuide({ body, platforms }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-xs font-semibold text-[#2D0000]">Community platforms — informational tone</p>
-          <p className="mt-1 text-[11px] font-medium leading-relaxed text-[#5a6258]">
+          <p className="mt-1 text-[11px] font-medium leading-relaxed text-[#3a2424]">
             {enabledCommunity.map((p) => PLATFORM_META[p].label).join(' & ')} favor helpful depth over promotion.
             Lead with insight, context, or a genuine question — avoid CTAs, discounts, and pitch language.
           </p>

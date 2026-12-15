@@ -28,14 +28,14 @@ function barColor(key, status) {
 export default function CharacterCounter({ getFullLength }) {
   return (
     <div className="space-y-2.5">
-      <span className="text-xs font-semibold uppercase tracking-wider text-[#5a6258]">
+      <span className="text-xs font-semibold uppercase tracking-wider text-[#3a2424]">
         Character limits
       </span>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        {PLATFORM_ORDER.map((key) => {
+        {PLATFORM_ORDER.filter((key) => PLATFORM_LIMITS[key] != null).map((key) => {
           const meta = PLATFORM_META[key]
           const limit = PLATFORM_LIMITS[key]
-          const length = getFullLength(key)
+          const length = Number(getFullLength(key) || 0)
           const status = getStatus(length, limit)
           const pct = Math.min((length / limit) * 100, 100)
           return (
@@ -50,7 +50,7 @@ export default function CharacterCounter({ getFullLength }) {
                 <PlatformIcon platform={key} size="xs" shape="squircle" />
                 <span className={`font-mono text-[10px] font-semibold tabular-nums sm:text-[11px] ${STATUS_STYLES[status]}`}>
                   {length.toLocaleString()}
-                  <span className="text-[#5a6258]">/{limit >= 1000 ? `${limit / 1000}k` : limit}</span>
+                  <span className="text-[#2D0000]">/{limit >= 1000 ? `${limit / 1000}k` : limit}</span>
                 </span>
               </div>
               <div className="mt-2 h-1 overflow-hidden rounded-full bg-[#d9d3bc]">

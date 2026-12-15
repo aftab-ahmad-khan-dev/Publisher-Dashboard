@@ -119,7 +119,7 @@ export default function SegmentGauge({
             </p>
             <p className="mt-1.5 text-sm font-semibold text-[#4a3a3a]">{label}</p>
             {sublabel ? (
-              <p className="mt-1 text-[11px] font-medium leading-snug text-[#5a6258]">{sublabel}</p>
+              <p className="mt-1 text-[11px] font-medium leading-snug text-[#3a2424]">{sublabel}</p>
             ) : null}
           </div>
         </div>

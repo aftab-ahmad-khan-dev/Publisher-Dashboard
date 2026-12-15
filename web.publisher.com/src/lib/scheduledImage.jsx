@@ -92,7 +92,7 @@ export function ScheduledImagePlaceholder({ className = '' }) {
         />
       </svg>
       <p className="text-xs font-medium text-amber-200/90">Image missing</p>
-      <p className="mt-1 max-w-xs text-[10px] leading-relaxed text-slate-500">
+      <p className="mt-1 max-w-xs text-[10px] leading-relaxed text-[#3a2424]">
         Re-upload images via Bulk Upload to restore this post.
       </p>
     </div>

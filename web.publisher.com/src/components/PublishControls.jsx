@@ -65,7 +65,10 @@ export default function PublishControls({
   onSaveDraft,
   editingDraftId,
   draftSaving,
+  /** full = draft + mode tabs + action. fields = schedule fields only (Design aside owns chrome). */
+  chrome = 'full',
 }) {
+  const fieldsOnly = chrome === 'fields'
   const { apiConfig } = useAppData()
   const defaultScheduleTime = apiConfig?.defaults?.scheduleTime || '12:00'
 
@@ -191,6 +194,188 @@ export default function PublishControls({
     }
   }
 
+  const isScheduled =
+    state.publishMode === 'scheduled' || state.publishMode === 'schedule'
+
+  const scheduleFields = (
+    <div className="animate-preview-update space-y-3">
+      {isMulti && (
+        <div className="notice-banner notice-banner--violet">
+          <p className="text-sm font-semibold text-[#2D0000]">Scheduling {multiCount} posts</p>
+          <p className="mt-1 text-[11px] font-semibold text-[#2D0000]">
+            Each post goes live on its Day N from the start date below, with its matching image
+            {isPollEnabled(state) ? ' and poll' : ''}.
+          </p>
+        </div>
+      )}
+
+      {!isMulti && (
+        <div className="segmented-control">
+          <button
+            type="button"
+            onClick={() => setScheduleByDay(false)}
+            className={`segmented-item text-xs ${!state.scheduleByDay ? 'segmented-item-active' : ''}`}
+          >
+            Date & time
+          </button>
+          <button
+            type="button"
+            onClick={() => setScheduleByDay(true)}
+            className={`segmented-item text-xs ${state.scheduleByDay ? 'segmented-item-active' : ''}`}
+          >
+            Day N
+          </button>
+        </div>
+      )}
+
+      {state.scheduleByDay || isMulti ? (
+        <div className="space-y-3 rounded-xl border border-[#757D6F]/25 bg-[#eeead7]/60 p-3">
+          <div>
+            <label className="field-label">Day 1 starts on</label>
+            <input
+              type="date"
+              value={state.scheduleStartDate || getDefaultBulkStartDate(defaultScheduleTime)}
+              min={getDefaultBulkStartDate(defaultScheduleTime)}
+              onChange={(e) => setScheduleStartDate(e.target.value)}
+              className="saas-input w-full"
+            />
+          </div>
+          {!isMulti && (
+            <div>
+              <label className="field-label">Publish on Day</label>
+              <input
+                type="number"
+                min={1}
+                max={365}
+                value={state.scheduleDayNum || 1}
+                onChange={(e) => setScheduleDayNum(e.target.value)}
+                className="saas-input w-full"
+              />
+            </div>
+          )}
+          <p className="text-[11px] font-semibold text-[#2D0000]">
+            {isMulti
+              ? `Posts publish on Day 1 … Day ${multiCount} from the start date at ${defaultScheduleTime} local.`
+              : `Day N = start date + (N − 1) days at ${defaultScheduleTime} local.`}
+          </p>
+          {(dayNStartPreview || dayNEndPreview) && (
+            <div className="poll-timeline">
+              <div className="poll-timeline__dot poll-timeline__dot--start" />
+              <div className="poll-timeline__line" />
+              <div className="poll-timeline__dot poll-timeline__dot--end" />
+              <div className="poll-timeline__content space-y-2.5">
+                {isMulti ? (
+                  <>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#2D0000]">
+                        Starts · Day 1
+                      </p>
+                      <p className="mt-0.5 text-sm font-semibold text-[#2D0000]">{dayNStartPreview}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#2D0000]">
+                        Ends · Day {multiCount}
+                      </p>
+                      <p className="mt-0.5 text-sm font-semibold text-[#2D0000]">{dayNEndPreview}</p>
+                    </div>
+                  </>
+                ) : (
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#2D0000]">
+                      Goes live · Day {state.scheduleDayNum || 1}
+                    </p>
+                    <p className="mt-0.5 text-sm font-semibold text-[#2D0000]">{dayNEndPreview}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <DateTimePicker
+          value={state.scheduledAt}
+          onChange={setScheduledAt}
+          minDate={minDatetime}
+          hint={nextSlotHint}
+          timezone={state.timezone}
+          defaultScheduleTime={defaultScheduleTime}
+        />
+      )}
+
+      <div>
+        <label className="field-label">Timezone</label>
+        <select
+          value={state.timezone}
+          onChange={(e) => setTimezone(e.target.value)}
+          className="saas-input w-full"
+        >
+          {TIMEZONES.map((tz) => (
+            <option key={tz} value={tz}>
+              {tz}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {state.scheduledAt && !state.scheduleByDay && (
+        <div className="poll-timeline">
+          <div className="poll-timeline__dot poll-timeline__dot--start" />
+          <div className="poll-timeline__content">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#2D0000]">Goes live</p>
+            <p className="mt-1 text-sm font-semibold text-[#2D0000]">
+              {formatScheduleDisplay(state.scheduledAt, { timezone: state.timezone })}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {pollWindow && (
+        <div className="poll-timeline">
+          <div className="poll-timeline__dot poll-timeline__dot--start" />
+          <div className="poll-timeline__line" />
+          <div className="poll-timeline__dot poll-timeline__dot--end" />
+          <div className="poll-timeline__content">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#2D0000]">Poll window</p>
+            <p className="mt-1 text-sm font-semibold text-[#2D0000]">
+              {pollWindow.startLabel}
+              <span className="mx-2 text-[#6d0808]">→</span>
+              {pollWindow.endLabel}
+            </p>
+            <p className="mt-1 text-[10px] font-semibold text-[#2D0000]">
+              Poll opens when the post goes live and closes after {pollWindow.durationDays} day
+              {pollWindow.durationDays === 1 ? '' : 's'}.
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+
+  if (fieldsOnly) {
+    if (!isScheduled) {
+      return pollWindow ? (
+        <div className="poll-timeline">
+          <div className="poll-timeline__dot poll-timeline__dot--start" />
+          <div className="poll-timeline__line" />
+          <div className="poll-timeline__dot poll-timeline__dot--end" />
+          <div className="poll-timeline__content">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#2D0000]">Poll window</p>
+            <p className="mt-1 text-sm font-semibold text-[#2D0000]">
+              {pollWindow.startLabel}
+              <span className="mx-2 text-[#6d0808]">→</span>
+              {pollWindow.endLabel}
+            </p>
+            <p className="mt-1 text-[10px] font-semibold text-[#2D0000]">
+              Poll runs for {pollWindow.durationDays} day
+              {pollWindow.durationDays === 1 ? '' : 's'} from publish time.
+            </p>
+          </div>
+        </div>
+      ) : null
+    }
+    return scheduleFields
+  }
+
   return (
     <div className="publish-panel space-y-4">
       <button
@@ -214,13 +399,13 @@ export default function PublishControls({
         <button
           type="button"
           onClick={handleScheduleMode}
-          className={`segmented-item ${state.publishMode === 'scheduled' ? 'segmented-item-active' : ''}`}
+          className={`segmented-item ${isScheduled ? 'segmented-item-active' : ''}`}
         >
           Schedule
         </button>
       </div>
 
-      {state.publishMode === 'now' ? (
+      {!isScheduled ? (
         <>
           {pollWindow && (
             <div className="poll-timeline">
@@ -228,15 +413,15 @@ export default function PublishControls({
               <div className="poll-timeline__line" />
               <div className="poll-timeline__dot poll-timeline__dot--end" />
               <div className="poll-timeline__content">
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-400">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#2D0000]">
                   Poll window
                 </p>
-                <p className="mt-1 text-sm font-medium text-white">
+                <p className="mt-1 text-sm font-semibold text-[#2D0000]">
                   {pollWindow.startLabel}
-                  <span className="mx-2 text-zinc-600">→</span>
+                  <span className="mx-2 text-[#6d0808]">→</span>
                   {pollWindow.endLabel}
                 </p>
-                <p className="mt-1 text-[10px] text-zinc-500">
+                <p className="mt-1 text-[10px] font-semibold text-[#2D0000]">
                   Poll runs for {pollWindow.durationDays} day
                   {pollWindow.durationDays === 1 ? '' : 's'} from publish time.
                 </p>
@@ -248,182 +433,17 @@ export default function PublishControls({
           </PublishButton>
         </>
       ) : (
-        <div className="animate-preview-update space-y-4">
-          {isMulti && (
-            <div className="notice-banner notice-banner--violet">
-              <p className="text-sm font-medium text-white">Scheduling {multiCount} posts</p>
-              <p className="mt-1 text-[11px] opacity-90">
-                Each post goes live on its Day N from the start date below, with its matching image
-                {isPollEnabled(state) ? ' and poll' : ''}.
-              </p>
-            </div>
-          )}
-
-          {!isMulti && (
-            <div className="segmented-control">
-              <button
-                type="button"
-                onClick={() => setScheduleByDay(false)}
-                className={`segmented-item text-xs ${!state.scheduleByDay ? 'segmented-item-active' : ''}`}
-              >
-                Date & time
-              </button>
-              <button
-                type="button"
-                onClick={() => setScheduleByDay(true)}
-                className={`segmented-item text-xs ${state.scheduleByDay ? 'segmented-item-active' : ''}`}
-              >
-                Day N
-              </button>
-            </div>
-          )}
-
-          {state.scheduleByDay || isMulti ? (
-            <div className="space-y-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
-              <div>
-                <label className="field-label">Day 1 starts on</label>
-                <input
-                  type="date"
-                  value={state.scheduleStartDate || getDefaultBulkStartDate(defaultScheduleTime)}
-                  min={getDefaultBulkStartDate(defaultScheduleTime)}
-                  onChange={(e) => setScheduleStartDate(e.target.value)}
-                  className="input-premium w-full"
-                />
-              </div>
-              {!isMulti && (
-                <div>
-                  <label className="field-label">Publish on Day</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={365}
-                    value={state.scheduleDayNum || 1}
-                    onChange={(e) => setScheduleDayNum(e.target.value)}
-                    className="input-premium w-full"
-                  />
-                </div>
-              )}
-              <p className="text-[11px] text-zinc-500">
-                {isMulti
-                  ? `Posts publish on Day 1 … Day ${multiCount} from the start date at ${defaultScheduleTime} local.`
-                  : `Day N = start date + (N − 1) days at ${defaultScheduleTime} local.`}
-              </p>
-              {(dayNStartPreview || dayNEndPreview) && (
-                <div className="poll-timeline">
-                  <div className="poll-timeline__dot poll-timeline__dot--start" />
-                  <div className="poll-timeline__line" />
-                  <div className="poll-timeline__dot poll-timeline__dot--end" />
-                  <div className="poll-timeline__content space-y-2.5">
-                    {isMulti ? (
-                      <>
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-400">
-                            Starts · Day 1
-                          </p>
-                          <p className="mt-0.5 text-sm font-medium text-white">{dayNStartPreview}</p>
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-400">
-                            Ends · Day {multiCount}
-                          </p>
-                          <p className="mt-0.5 text-sm font-medium text-white">{dayNEndPreview}</p>
-                        </div>
-                      </>
-                    ) : (
-                      <div>
-                        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-400">
-                          Goes live · Day {state.scheduleDayNum || 1}
-                        </p>
-                        <p className="mt-0.5 text-sm font-medium text-white">{dayNEndPreview}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <DateTimePicker
-              value={state.scheduledAt}
-              onChange={setScheduledAt}
-              minDate={minDatetime}
-              hint={nextSlotHint}
-              timezone={state.timezone}
-              defaultScheduleTime={defaultScheduleTime}
-            />
-          )}
-
-          <div>
-            <label className="field-label">Timezone</label>
-            <select
-              value={state.timezone}
-              onChange={(e) => setTimezone(e.target.value)}
-              className="input-premium w-full"
-            >
-              {TIMEZONES.map((tz) => (
-                <option key={tz} value={tz} className="bg-[#12151f]">
-                  {tz}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {state.scheduledAt && !state.scheduleByDay && (
-            <div className="poll-timeline">
-              <div className="poll-timeline__dot poll-timeline__dot--start" />
-              <div className="poll-timeline__content">
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-400">
-                  Goes live
-                </p>
-                <p className="mt-1 text-sm font-medium text-white">
-                  {formatScheduleDisplay(state.scheduledAt, { timezone: state.timezone })}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {pollWindow && (
-            <div className="poll-timeline">
-              <div className="poll-timeline__dot poll-timeline__dot--start" />
-              <div className="poll-timeline__line" />
-              <div className="poll-timeline__dot poll-timeline__dot--end" />
-              <div className="poll-timeline__content">
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-400">
-                  Poll window
-                </p>
-                <p className="mt-1 text-sm font-medium text-white">
-                  {pollWindow.startLabel}
-                  <span className="mx-2 text-zinc-600">→</span>
-                  {pollWindow.endLabel}
-                </p>
-                <p className="mt-1 text-[10px] text-zinc-500">
-                  Poll opens when the post goes live and closes after {pollWindow.durationDays} day
-                  {pollWindow.durationDays === 1 ? '' : 's'}.
-                </p>
-              </div>
-            </div>
-          )}
-
+        <>
+          {scheduleFields}
           <button
             type="button"
             onClick={handleSchedule}
             disabled={status === 'loading'}
-            className="btn-schedule w-full"
+            className="btn-primary w-full py-3 text-sm"
           >
-            {status === 'loading' ? (
-              <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-white/30 border-t-white" />
-            ) : (
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                />
-              </svg>
-            )}
-            Schedule {isMulti ? `${multiCount} posts` : 'Post'}
+            {status === 'loading' ? 'Scheduling…' : `Schedule ${isMulti ? `${multiCount} posts` : 'Post'}`}
           </button>
-        </div>
+        </>
       )}
     </div>
   )

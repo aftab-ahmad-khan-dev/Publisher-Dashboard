@@ -424,4 +424,65 @@ router.post('/admin/payments/:id/reject', requirePlatformAdmin, async (req, res,
   }
 })
 
+/** Admin cancels an active (or pending) workspace subscription. */
+router.post('/admin/signups/:workspaceId/cancel', requirePlatformAdmin, async (req, res, next) => {
+  try {
+    const workspaceId = String(req.params.workspaceId || '').trim().toLowerCase()
+    if (!workspaceId) {
+      return res.status(400).json({ ok: false, error: 'workspaceId required' })
+    }
+
+    const sub = await getOrCreateSubscription(workspaceId, req.body?.userEmail || '')
+    if (sub.status === 'cancelled') {
+      return res.json({
+        ok: true,
+        subscription: {
+          workspaceId: sub.workspaceId,
+          plan: sub.plan,
+          status: sub.status,
+          activatedAt: sub.activatedAt,
+        },
+      })
+    }
+
+    const previous = { plan: sub.plan, status: sub.status }
+    sub.status = 'cancelled'
+    sub.plan = 'none'
+    sub.activatedAt = null
+    sub.activatedBy = req.adminUser?.email || 'admin'
+    await sub.save()
+
+    if (sub.userEmail) {
+      await sendSafeMail({
+        to: sub.userEmail,
+        subject: 'Your Publisher Suite subscription was cancelled',
+        text: [
+          'Your subscription has been cancelled by an administrator.',
+          previous.plan && previous.plan !== 'none'
+            ? `Previous plan: ${planLabel(previous.plan)}.`
+            : '',
+          'You can request a new plan anytime from Billing.',
+          '',
+          '— Publisher Suite',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      })
+    }
+
+    res.json({
+      ok: true,
+      subscription: {
+        workspaceId: sub.workspaceId,
+        plan: sub.plan,
+        status: sub.status,
+        activatedAt: sub.activatedAt,
+        previous,
+      },
+    })
+  } catch (err) {
+    next(err)
+  }
+})
+
 export default router;

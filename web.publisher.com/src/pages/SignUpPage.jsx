@@ -21,9 +21,9 @@ export default function SignUpPage() {
         <div>
           <h2 className="max-w-lg text-[2.5rem] font-semibold leading-[1.12] tracking-tight text-white">
             Start publishing
-            <span className="mt-1 block text-zinc-400">in minutes.</span>
+            <span className="mt-1 block text-[#3a2424]">in minutes.</span>
           </h2>
-          <p className="mt-5 max-w-md text-sm leading-relaxed text-zinc-500">
+          <p className="mt-5 max-w-md text-sm leading-relaxed text-[#3a2424]">
             Create your account, spin up a workspace, and invite your team. Data stays isolated per workspace.
           </p>
         </div>
@@ -36,7 +36,7 @@ export default function SignUpPage() {
           <div className="mb-8 lg:hidden">
             <BrandLogo className="mb-5 h-11 w-11" />
             <h1 className="text-2xl font-semibold tracking-tight text-white">Create account</h1>
-            <p className="mt-1 text-sm text-zinc-500">Set up your publishing workspace</p>
+            <p className="mt-1 text-sm text-[#3a2424]">Set up your publishing workspace</p>
           </div>
 
           <div className="login-card p-6 sm:p-8">

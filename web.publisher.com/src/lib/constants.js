@@ -3,14 +3,27 @@ export const COMMUNITY_PLATFORMS = ['reddit', 'quora']
 /** Platforms with native poll publishing in this app. */
 export const POLL_PLATFORMS = ['linkedin', 'reddit']
 
-export const PLATFORM_ORDER = ['instagram', 'facebook', 'linkedin', 'reddit', 'threads']
+/** Social / community networks for Compose publish targets. Marketplace stores stay on /marketplace. */
+export const PLATFORM_ORDER = [
+  'instagram',
+  'facebook',
+  'linkedin',
+  'x',
+  'threads',
+  'reddit',
+  'pinterest',
+  'quora',
+]
 
 export const DEFAULT_PLATFORMS = {
   instagram: true,
   facebook: true,
   linkedin: true,
-  reddit: false,
+  x: false,
   threads: true,
+  reddit: false,
+  pinterest: false,
+  quora: false,
 }
 
 /** Platforms that can include the attached image when publishing. */
@@ -18,14 +31,17 @@ export const IMAGE_VISIBILITY_PLATFORMS = [
   'instagram',
   'facebook',
   'linkedin',
+  'x',
   'reddit',
   'threads',
+  'pinterest',
 ]
 
 export const DEFAULT_IMAGE_VISIBILITY = {
   instagram: true,
   facebook: true,
   linkedin: true,
+  x: true,
   reddit: false,
   pinterest: true,
   threads: true,
@@ -100,6 +116,70 @@ export const PLATFORM_META = {
     solid: '#000000',
     suite: 'Social',
   },
+  x: {
+    key: 'x',
+    label: 'X',
+    short: 'X',
+    color: 'bg-black',
+    solid: '#000000',
+    suite: 'Social',
+  },
+  shopify: {
+    key: 'shopify',
+    label: 'Shopify',
+    short: 'SH',
+    color: 'bg-[#96BF48]',
+    solid: '#96BF48',
+    suite: 'Marketplace',
+    marketplace: true,
+    policyHint: 'Shopify publishes catalog products via Marketplace sync, not social captions.',
+  },
+  woocommerce: {
+    key: 'woocommerce',
+    label: 'WooCommerce',
+    short: 'WC',
+    color: 'bg-[#96588A]',
+    solid: '#96588A',
+    suite: 'Marketplace',
+    marketplace: true,
+    policyHint: 'WooCommerce publishes catalog products via Marketplace sync, not social captions.',
+  },
+  etsy: {
+    key: 'etsy',
+    label: 'Etsy',
+    short: 'E',
+    color: 'bg-[#F56400]',
+    solid: '#F56400',
+    suite: 'Marketplace',
+    marketplace: true,
+  },
+  gumroad: {
+    key: 'gumroad',
+    label: 'Gumroad',
+    short: 'G',
+    color: 'bg-[#FF90E8]',
+    solid: '#FF90E8',
+    suite: 'Marketplace',
+    marketplace: true,
+  },
+  whop: {
+    key: 'whop',
+    label: 'Whop',
+    short: 'W',
+    color: 'bg-[#101010]',
+    solid: '#101010',
+    suite: 'Marketplace',
+    marketplace: true,
+  },
+  ebay: {
+    key: 'ebay',
+    label: 'eBay',
+    short: 'eB',
+    color: 'bg-[#E53238]',
+    solid: '#E53238',
+    suite: 'Marketplace',
+    marketplace: true,
+  },
   gmail: {
     key: 'gmail',
     label: 'Gmail',
@@ -108,18 +188,29 @@ export const PLATFORM_META = {
     solid: '#EA4335',
     suite: 'Email',
   },
+  tiktok: {
+    key: 'tiktok',
+    label: 'TikTok',
+    short: 'TT',
+    color: 'bg-black',
+    solid: '#010101',
+    suite: 'Social',
+  },
 }
 
 export const NAV_ITEMS = [
   { path: '/overview', label: 'Overview', icon: 'overview' },
   { path: '/compose', label: 'Compose', icon: 'compose' },
+  { path: '/ai-studio', label: 'AI studio', icon: 'aiStudio' },
+  { path: '/marketplace', label: 'Marketplace', icon: 'marketplace' },
   { path: '/email', label: 'Mail Box', icon: 'email' },
   { path: '/sales', label: 'Sales', icon: 'sales' },
   { path: '/bulk', label: 'Bulk Upload', icon: 'bulk' },
   { path: '/drafts', label: 'Drafts', icon: 'drafts' },
   { path: '/scheduled', label: 'Scheduled', icon: 'scheduled' },
   { path: '/calendar', label: 'Calendar', icon: 'calendar' },
-  { path: '/api-config', label: 'Integrations', icon: 'api' },
+  { path: '/connect', label: 'Connect', icon: 'connect' },
+  { path: '/usage', label: 'Usage', icon: 'usage' },
   { path: '/billing', label: 'Billing', icon: 'billing' },
   { path: '/guide', label: 'Setup Guide', icon: 'guide' },
 ]
@@ -143,6 +234,8 @@ export const NAV_GROUPS = [
     label: 'Create',
     items: [
       { path: '/compose', label: 'Compose', icon: 'compose', description: 'Write & publish' },
+      { path: '/ai-studio', label: 'AI studio', icon: 'aiStudio', description: 'AI post ideas' },
+      { path: '/marketplace', label: 'Marketplace', icon: 'marketplace', description: 'Products & store sync' },
       { path: '/bulk', label: 'Bulk Upload', icon: 'bulk', description: 'Multi-post days' },
       { path: '/email', label: 'Mail Box', icon: 'email', description: 'Outreach & campaigns' },
       { path: '/sales', label: 'Sales', icon: 'sales', description: 'Pipeline & CRM' },
@@ -161,7 +254,8 @@ export const NAV_GROUPS = [
     id: 'workspace',
     label: 'Workspace',
     items: [
-      { path: '/api-config', label: 'Integrations', icon: 'api', description: 'API keys' },
+      { path: '/connect', label: 'Connect', icon: 'connect', description: 'All integrations' },
+      { path: '/usage', label: 'Usage', icon: 'usage', description: 'AI credits & activity' },
       { path: '/billing', label: 'Billing', icon: 'billing', description: 'Plans & payment' },
       { path: '/guide', label: 'Setup Guide', icon: 'guide', description: 'Onboarding' },
     ],

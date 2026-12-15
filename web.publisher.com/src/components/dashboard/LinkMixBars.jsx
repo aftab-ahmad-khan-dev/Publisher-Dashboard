@@ -12,14 +12,14 @@ export default function LinkMixBars({ links = {} }) {
       <h3 className="orbit-panel__title">Click destinations</h3>
       <p className="orbit-panel__desc mb-4">Where leads go after they open</p>
       {empty ? (
-        <p className="py-8 text-center text-xs text-[#5a6258]">No tracked clicks yet.</p>
+        <p className="py-8 text-center text-xs text-[#3a2424]">No tracked clicks yet.</p>
       ) : (
         <ul className="space-y-3.5">
           {rows.map((row) => (
             <li key={row.label}>
               <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-[#2D0000]">{row.label}</span>
-                <span className="tabular-nums text-[#5a6258]">
+                <span className="tabular-nums text-[#3a2424]">
                   {row.value.toLocaleString()} · {row.pct}%
                 </span>
               </div>

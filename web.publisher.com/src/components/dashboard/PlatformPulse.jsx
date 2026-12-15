@@ -65,12 +65,12 @@ export default function PlatformPulse({
 
   return (
     <section className="orbit-panel h-full">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-        <div>
+      <div className="mb-4 flex items-start justify-between gap-2">
+        <div className="min-w-0">
           <h3 className="orbit-panel__title">Platform pulse</h3>
-          <p className="orbit-panel__desc">Queue, drafts & published by network</p>
+          <p className="orbit-panel__desc">Live / queued / drafts</p>
         </div>
-        <Link to="/compose" className="orbit-ghost-btn">
+        <Link to="/compose" className="orbit-ghost-btn shrink-0 !px-2.5 !py-1 text-[11px]">
           Compose
         </Link>
       </div>
@@ -87,10 +87,10 @@ export default function PlatformPulse({
                   title={row.connected ? 'Connected' : 'Not connected'}
                 />
               </div>
-              <span className="shrink-0 tabular-nums font-medium text-[#5a6258]">
+              <span className="shrink-0 tabular-nums text-[10px] font-medium text-[#3a2424]">
                 {row.id === 'gmail'
                   ? `${row.published.toLocaleString()} sent`
-                  : `${row.published} live · ${row.queued} q · ${row.drafts} d`}
+                  : `${row.published}/${row.queued}/${row.drafts}`}
               </span>
             </div>
             <div className="orbit-platform-track">
@@ -104,8 +104,8 @@ export default function PlatformPulse({
       </ul>
 
       {!active.length ? (
-        <p className="mt-4 text-center text-xs font-medium text-[#5a6258]">
-          Connect platforms in Integrations, then publish to fill this board.
+        <p className="mt-4 text-center text-xs font-medium text-[#3a2424]">
+          Connect platforms on the Connect page, then publish to fill this board.
         </p>
       ) : null}
     </section>

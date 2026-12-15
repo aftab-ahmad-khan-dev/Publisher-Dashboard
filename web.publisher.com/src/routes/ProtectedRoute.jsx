@@ -31,7 +31,7 @@ export default function ProtectedRoute() {
         <div className="flex h-dvh flex-col items-center justify-center gap-5 bg-[#06080f] px-6 text-center">
           <BrandLogo className="h-14 w-14" />
           <h1 className="text-2xl font-bold text-white">Can’t reach authentication</h1>
-          <p className="max-w-md text-sm leading-relaxed text-zinc-400">
+          <p className="max-w-md text-sm leading-relaxed text-[#3a2424]">
             We couldn’t load the sign-in service. Check your internet connection and try again.
           </p>
           <button
@@ -55,7 +55,15 @@ export default function ProtectedRoute() {
   }
 
   if (!isSignedIn) {
-    return <Navigate to="/sign-in" state={{ from: location }} replace />
+    const toAdmin =
+      location.pathname === '/admin' || location.pathname.startsWith('/admin/')
+    return (
+      <Navigate
+        to={toAdmin ? '/admin/sign-in' : '/sign-in'}
+        state={{ from: location }}
+        replace
+      />
+    )
   }
 
   return <Outlet />

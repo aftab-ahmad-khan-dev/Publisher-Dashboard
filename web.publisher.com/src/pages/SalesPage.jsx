@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import PageHeader from '../components/PageHeader'
-import PageShell, { PageScroll } from '../components/PageShell'
+import PageShell, { PageScroll, KpiRow, KpiCard } from '../components/PageShell'
 import SalesBoard from '../components/sales/SalesBoard'
 import LeadLog from '../components/sales/LeadLog'
 import LeadDrawer from '../components/sales/LeadDrawer'
 import SalesDashboard from '../components/sales/SalesDashboard'
 import SalesProjection from '../components/sales/SalesProjection'
 import TeamSettings from '../components/sales/TeamSettings'
-import { LOSS_REASONS, emptyLeadForm, formToPayload, leadToForm } from '../lib/salesConstants'
+import { LOSS_REASONS, PIPELINE_STAGES, emptyLeadForm, formToPayload, leadToForm } from '../lib/salesConstants'
 import {
   listSalesLeads,
   createSalesLead,
@@ -251,6 +251,21 @@ export default function SalesPage() {
     setLossModal(null)
   }
 
+  const stageCounts = useMemo(() => {
+    const counts = Object.fromEntries(PIPELINE_STAGES.map((s) => [s.id, 0]))
+    for (const lead of leads) {
+      const stage = lead.pipelineStage || 'new'
+      if (counts[stage] != null) counts[stage] += 1
+      else counts.new += 1
+    }
+    return counts
+  }, [leads])
+
+  const funnelMax = useMemo(
+    () => Math.max(1, ...PIPELINE_STAGES.map((s) => stageCounts[s.id] || 0)),
+    [stageCounts],
+  )
+
   if (!allowed) {
     return (
       <PageShell>
@@ -276,7 +291,7 @@ export default function SalesPage() {
     <PageShell>
       <PageHeader
         title="Sales Tracker"
-        subtitle="One card per lead — board, log, metrics, and projection"
+        subtitle="Funnel, board, log, metrics, and projection"
         action={
           <div className="flex flex-wrap items-center gap-2">
             {importableCount > 0 ? (
@@ -320,6 +335,23 @@ export default function SalesPage() {
         ))}
       </div>
 
+      {tab !== 'dashboard' ? (
+      <KpiRow className="mb-3 shrink-0">
+        <KpiCard label="Total leads" value={loading ? '…' : leads.length} tone="accent" />
+        <KpiCard label="Won" value={loading ? '…' : stageCounts.won || 0} tone="soft" />
+        <KpiCard
+          label="In pipeline"
+          value={
+            loading
+              ? '…'
+              : Math.max(0, leads.length - (stageCounts.won || 0) - (stageCounts.lost || 0))
+          }
+          hint="Active stages"
+        />
+        <KpiCard label="Importable meetings" value={importableCount} hint="From Mail Box" />
+      </KpiRow>
+      ) : null}
+
       <PageScroll>
         {loading ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -330,6 +362,28 @@ export default function SalesPage() {
         ) : null}
 
         {!loading && tab === 'board' ? (
+          <>
+          <div className="saas-content-card mb-4 p-4">
+            <h3 className="text-sm font-semibold text-[#2D0000]">Pipeline funnel</h3>
+            <p className="mt-0.5 text-xs text-[#3a2424]">Lead count by stage on the board</p>
+            <div className="sales-funnel mt-3">
+              {PIPELINE_STAGES.map((stage) => {
+                const count = stageCounts[stage.id] || 0
+                const pct = Math.round((count / funnelMax) * 100)
+                return (
+                  <div key={stage.id}>
+                    <div className="sales-funnel__step">
+                      <span className="text-xs font-semibold text-[#2D0000]">{stage.label}</span>
+                      <span className="text-sm font-bold tabular-nums text-[#6d0808]">{count}</span>
+                    </div>
+                    <div className="sales-funnel__bar">
+                      <span style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
           <SalesBoard
             leads={leads}
             onOpenLead={openLead}
@@ -344,6 +398,7 @@ export default function SalesPage() {
             importableCount={importableCount}
             importing={importing}
           />
+          </>
         ) : null}
 
         {!loading && tab === 'log' ? (
@@ -357,6 +412,9 @@ export default function SalesPage() {
             onFiltersChange={setFilters}
             teamMembers={team?.members || []}
             onRefresh={loadMetrics}
+            leads={leads}
+            importableCount={importableCount}
+            onOpenLead={openLead}
           />
         ) : null}
 
@@ -426,7 +484,7 @@ export default function SalesPage() {
           />
           <div className="relative w-full max-w-sm saas-content-card p-5">
             <h3 className="text-base font-semibold text-white">Loss reason required</h3>
-            <p className="mt-1 text-sm text-zinc-400">
+            <p className="mt-1 text-sm text-[#3a2424]">
               Select why {lossModal.lead.name || 'this lead'} was lost.
             </p>
             <select
@@ -445,7 +503,7 @@ export default function SalesPage() {
               <button
                 type="button"
                 onClick={() => setLossModal(null)}
-                className="px-3 py-2 text-xs text-zinc-400"
+                className="px-3 py-2 text-xs text-[#3a2424]"
               >
                 Cancel
               </button>

@@ -12,20 +12,20 @@ function CaseCard({ title, data, eom, accent }) {
             : 'border-white/[0.12] bg-white/[0.04]'
       }`}
     >
-      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400">{title}</p>
+      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#3a2424]">{title}</p>
       <p className="mt-2 text-2xl font-semibold tabular-nums text-white">
         {formatMoney(eom?.revenue ?? data?.revenue)}
       </p>
-      <p className="mt-1 text-xs text-zinc-400">
+      <p className="mt-1 text-xs text-[#3a2424]">
         End-of-month revenue · Cash {formatMoney(eom?.cash ?? data?.cash)}
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-zinc-400">
+      <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-[#3a2424]">
         <div>
-          <p className="text-zinc-500">Pipeline add</p>
+          <p className="text-[#3a2424]">Pipeline add</p>
           <p className="font-semibold text-zinc-200">{formatMoney(data?.revenue)}</p>
         </div>
         <div>
-          <p className="text-zinc-500">Expected sales</p>
+          <p className="text-[#3a2424]">Expected sales</p>
           <p className="font-semibold text-zinc-200">{data?.expectedSales ?? '—'}</p>
         </div>
       </div>
@@ -52,7 +52,7 @@ export default function SalesProjection({ projection, onReload }) {
   }, [projection?.assumptions?.scheduledMeetings])
 
   if (!projection) {
-    return <p className="py-12 text-center text-sm text-zinc-500">Loading projection…</p>
+    return <p className="py-12 text-center text-sm text-[#3a2424]">Loading projection…</p>
   }
 
   const a = projection.assumptions
@@ -60,10 +60,10 @@ export default function SalesProjection({ projection, onReload }) {
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#3a2424]">
           Assumptions
         </p>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-[#3a2424]">
           {a.scheduledMeetings} meetings in pipeline · rates from trailing performance (editable)
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -73,7 +73,7 @@ export default function SalesProjection({ projection, onReload }) {
             { key: 'closeRate', label: 'Close %' },
             { key: 'avgDealSize', label: 'Avg deal $' },
           ].map((f) => (
-            <label key={f.key} className="text-xs text-zinc-400">
+            <label key={f.key} className="text-xs text-[#3a2424]">
               {f.label}
               <input
                 type="number"
@@ -116,7 +116,7 @@ export default function SalesProjection({ projection, onReload }) {
         />
       </div>
 
-      <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 text-sm text-zinc-400">
+      <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 text-sm text-[#3a2424]">
         Current net revenue {formatMoney(projection.current?.netRevenue)} · Cash collected{' '}
         {formatMoney(projection.current?.cashCollected)}. Projection adds forecasted closes from
         remaining pipeline meetings.

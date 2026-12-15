@@ -11,16 +11,15 @@ import MetricCard from '../components/dashboard/MetricCard'
 import OrderStatsChart from '../components/dashboard/OrderStatsChart'
 import SegmentGauge from '../components/dashboard/SegmentGauge'
 import PlatformPulse from '../components/dashboard/PlatformPulse'
-import LinkMixBars from '../components/dashboard/LinkMixBars'
+import PlatformPerformance from '../components/dashboard/PlatformPerformance'
+import ClickDestinations from '../components/dashboard/ClickDestinations'
+import BrandLogo from '../components/BrandLogo'
+import PlatformIcon from '../components/PlatformIcon'
 
 const FOLLOW_UP_PAGE_SIZE = 6
 const POLL_MS = 15_000
-
-const NUDGE_LABELS = {
-  follow_up: 'Follow up',
-  final_call: 'Final note',
-  reason: 'Check in',
-}
+const NUDGE_LABELS = { follow_up: 'Follow up', final_call: 'Final note', reason: 'Check in' }
+const HERO_PLATFORMS = ['instagram', 'facebook', 'linkedin', 'threads', 'reddit', 'pinterest']
 
 function formatCompact(n) {
   const num = Number(n) || 0
@@ -46,42 +45,6 @@ function formatAgo(ts) {
   const min = Math.floor(sec / 60)
   if (min < 60) return `${min}m ago`
   return `${Math.floor(min / 60)}h ago`
-}
-
-function insightCopy({ openRate, clickRate, sent, followUps, meetings }) {
-  if (!sent) {
-    return {
-      title: 'No mail sent yet',
-      body: 'Launch a campaign to start live open-rate tracking and warm-lead follow-ups.',
-      cta: { to: '/email?tab=campaigns', label: 'Start a campaign' },
-    }
-  }
-  if (followUps > 0) {
-    return {
-      title: `${followUps} warm lead${followUps === 1 ? '' : 's'} need a nudge`,
-      body: 'They opened or clicked but have not booked. Follow up while interest is high.',
-      cta: { to: '#follow-ups', label: 'Jump to follow-ups' },
-    }
-  }
-  if (openRate >= 40) {
-    return {
-      title: 'Strong open performance',
-      body: `${openRate}% open rate · ${clickRate}% click rate. Keep the cadence — meetings: ${meetings}.`,
-      cta: { to: '/email?tab=meetings', label: 'View meetings' },
-    }
-  }
-  if (openRate > 0 && openRate < 20) {
-    return {
-      title: 'Open rate is soft',
-      body: `${openRate}% opens — tighten subject lines or send windows, then refresh live.`,
-      cta: { to: '/email?tab=campaigns', label: 'Review campaigns' },
-    }
-  }
-  return {
-    title: 'Workspace is live',
-    body: `${formatCompact(sent)} sent · ${openRate}% open · ${meetings} upcoming meetings.`,
-    cta: { to: '/email?tab=mailbox', label: 'Open mailbox' },
-  }
 }
 
 function MailIcon() {
@@ -114,6 +77,41 @@ function MeetIcon() {
   )
 }
 
+const QUICK_ACTIONS = [
+  {
+    to: '/scheduled',
+    label: 'Schedule',
+    icon: (
+      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    ),
+  },
+  {
+    to: '/bulk',
+    label: 'Bulk Upload',
+    icon: (
+      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+      </svg>
+    ),
+  },
+  {
+    to: '/email?tab=campaigns',
+    label: 'Reports',
+    icon: <MailIcon />,
+  },
+  {
+    to: '/connect',
+    label: 'Connect',
+    icon: (
+      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+      </svg>
+    ),
+  },
+]
+
 export default function OverviewPage() {
   const { showToast, queue, drafts, published, apiConfig } = useAppData()
   const live = isLivePublishing()
@@ -125,13 +123,12 @@ export default function OverviewPage() {
       facebook: conn.metaReady,
       instagram: conn.metaReady,
       reddit: conn.redditReady,
-      quora: conn.quoraReady,
-      pinterest: conn.pinterestReady,
       threads: conn.threadsReady,
       gmail: conn.gmailReady,
     }),
     [conn],
   )
+
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [followPage, setFollowPage] = useState(1)
@@ -146,11 +143,7 @@ export default function OverviewPage() {
     }
     if (!silent) setLoading(true)
     try {
-      const res = await withTimeout(
-        getOverview(),
-        25_000,
-        'Overview took too long (API cold start?). Tap refresh.',
-      )
+      const res = await withTimeout(getOverview(), 25_000, 'Overview took too long. Tap refresh.')
       setData(res)
       setUpdatedAt(Date.now())
       if (!silent) setFollowPage(1)
@@ -161,17 +154,12 @@ export default function OverviewPage() {
     }
   }, [live, showToast])
 
-  useEffect(() => {
-    load()
-  }, [load])
-
+  useEffect(() => { load() }, [load])
   useEffect(() => {
     if (!live) return undefined
     const id = setInterval(() => load({ silent: true }), POLL_MS)
     return () => clearInterval(id)
   }, [live, load])
-
-  // Refresh "updated ago" label every few seconds
   useEffect(() => {
     const id = setInterval(() => setTick((t) => t + 1), 4000)
     return () => clearInterval(id)
@@ -182,33 +170,15 @@ export default function OverviewPage() {
   const followUps = data?.followUps || []
   const series = data?.series || []
   const links = data?.links || {}
-  const content = data?.content || {}
   const trends = mail.trends || {}
-
   const openRate = Math.round(mail.openRate ?? 0)
   const clickRate = Math.round(mail.clickRate ?? 0)
-  const gaugeMax = 100
   const failed = Number(mail.failed) || 0
-  const scheduledPosts = Number(content.scheduledPosts) || queue?.length || 0
-  const draftCount = Number(content.drafts) || drafts?.length || 0
-
-  const insight = useMemo(
-    () =>
-      insightCopy({
-        openRate,
-        clickRate,
-        sent: Number(mail.sent) || 0,
-        followUps: followUps.length,
-        meetings: meetings.upcoming || 0,
-      }),
-    [openRate, clickRate, mail.sent, followUps.length, meetings.upcoming],
-  )
 
   const followTotalPages = Math.max(1, Math.ceil(followUps.length / FOLLOW_UP_PAGE_SIZE))
   const pagedFollowUps = useMemo(() => {
     const page = Math.min(followPage, followTotalPages)
-    const start = (page - 1) * FOLLOW_UP_PAGE_SIZE
-    return followUps.slice(start, start + FOLLOW_UP_PAGE_SIZE)
+    return followUps.slice((page - 1) * FOLLOW_UP_PAGE_SIZE, page * FOLLOW_UP_PAGE_SIZE)
   }, [followUps, followPage, followTotalPages])
 
   useEffect(() => {
@@ -225,9 +195,7 @@ export default function OverviewPage() {
         return {
           ...prev,
           followUps: prev.followUps.map((r) =>
-            r.id === row.id
-              ? { ...r, lastNudgeType: type, lastNudgeAt: new Date().toISOString() }
-              : r,
+            r.id === row.id ? { ...r, lastNudgeType: type, lastNudgeAt: new Date().toISOString() } : r,
           ),
         }
       })
@@ -243,10 +211,7 @@ export default function OverviewPage() {
       showToast('No activity to export yet', 'info')
       return
     }
-    const lines = [
-      'date,sent,opened,clicked',
-      ...series.map((r) => `${r.date},${r.sent},${r.opened},${r.clicked}`),
-    ]
+    const lines = ['date,sent,opened,clicked', ...series.map((r) => `${r.date},${r.sent},${r.opened},${r.clicked}`)]
     const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -264,11 +229,6 @@ export default function OverviewPage() {
       <div className="orbit-overview-head shrink-0">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="orbit-overview-head__mark" aria-hidden>
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h10M4 18h14" />
-              </svg>
-            </span>
             <h1 className="orbit-overview-head__title">Overview</h1>
             {live && data ? (
               <span className="orbit-live-pill" title="Auto-refreshes every 15s">
@@ -278,132 +238,133 @@ export default function OverviewPage() {
             ) : null}
           </div>
           <p className="orbit-overview-head__sub">
-            Realtime mail performance · meetings & warm leads
+            Real-time performance, meetings and warm leads across all platforms
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <Link to="/email?tab=campaigns" className="btn-primary px-4 py-2 text-xs">
-            New campaign
-          </Link>
-          <button type="button" className="btn-secondary px-4 py-2 text-xs" onClick={() => load()}>
-            Refresh
-          </button>
-        </div>
+        <button type="button" className="btn-secondary px-4 py-2 text-xs" onClick={() => load()}>
+          Refresh
+        </button>
       </div>
 
       <PageScroll className="pb-8">
         {!live ? (
           <div className="orbit-panel px-6 py-12 text-center">
             <p className="text-sm font-semibold text-[#2D0000]">Connect the API</p>
-            <p className="mx-auto mt-1 max-w-sm text-sm text-[#5a6258]">
+            <p className="mx-auto mt-1 max-w-sm text-sm text-[#3a2424]">
               Workspace stats appear once the live backend is connected.
             </p>
-            <Link to="/api-config" className="btn-primary mt-5 inline-flex px-4 py-2 text-xs">
-              Open integrations
+            <Link to="/connect" className="btn-primary mt-5 inline-flex px-4 py-2 text-xs">
+              Open Connect
             </Link>
           </div>
         ) : loading && !data ? (
           <OverviewSkeleton />
         ) : (
-          <div className="space-y-5">
-            {/* Actionable insight strip */}
-            <div className="orbit-insight">
-              <div className="min-w-0">
-                <p className="orbit-insight__title">{insight.title}</p>
-                <p className="orbit-insight__body">{insight.body}</p>
+          <div className="space-y-4">
+            {/* Design row 1: Hero + Quick actions */}
+            <div className="overview-grid grid-cols-1 xl:grid-cols-12">
+              <div className="overview-hero overview-hero--design xl:col-span-9">
+                <div className="overview-hero__copy">
+                  <h2 className="overview-hero__title">Create, Publish and Grow Across All Platforms</h2>
+                  <p className="overview-hero__body">
+                    One workspace for campaigns, publishing, and warm-lead follow-ups.
+                  </p>
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <Link to="/email?tab=campaigns" className="btn-primary px-4 py-2.5 text-xs">
+                      + New Campaign
+                    </Link>
+                    <Link to="/compose" className="overview-hero__ghost px-4 py-2.5 text-xs">
+                      Start a Campaign
+                    </Link>
+                  </div>
+                </div>
+                <div className="overview-hero__visual" aria-hidden>
+                  <div className="overview-hero__laptop">
+                    <BrandLogo className="overview-hero__mark h-14 w-14" />
+                  </div>
+                  <div className="overview-hero__orbit">
+                    {HERO_PLATFORMS.map((p) => (
+                      <span key={p} className="overview-hero__chip">
+                        <PlatformIcon platform={p} size="sm" />
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
-              {insight.cta?.to?.startsWith('#') ? (
-                <a href={insight.cta.to} className="orbit-ghost-btn shrink-0">
-                  {insight.cta.label}
-                </a>
-              ) : insight.cta ? (
-                <Link to={insight.cta.to} className="orbit-ghost-btn shrink-0">
-                  {insight.cta.label}
-                </Link>
-              ) : null}
+
+              <div className="overview-quick-panel xl:col-span-3">
+                <div className="overview-quick-actions overview-quick-actions--grid">
+                  {QUICK_ACTIONS.map((action) => (
+                    <Link key={action.to} to={action.to} className="overview-quick-action">
+                      <span className="overview-quick-action__icon">{action.icon}</span>
+                      <span className="overview-quick-action__label">{action.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {/* Design row 2: 4 KPIs only */}
+            <div className="overview-grid overview-kpi-row grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard
                 featured
-                label="Mail sent"
+                label="Mail Sent"
                 value={formatCompact(mail.sent)}
-                hint={`${mail.period?.sent ?? 0} in last ${mail.period?.days ?? 10} days${
-                  failed ? ` · ${failed} failed` : ''
-                }`}
-                trend={trends.sent}
+                hint={`${mail.period?.sent ?? 0} in last ${mail.period?.days ?? 10} days${failed ? ` · ${failed} failed` : ''}`}
+                trend={trends.sent ?? 0}
                 icon={<MailIcon />}
               />
               <MetricCard
                 label="Opened"
                 value={formatCompact(mail.opened)}
                 hint={`${openRate}% open rate`}
-                trend={trends.opened}
+                trend={trends.opened ?? 0}
                 icon={<OpenIcon />}
               />
               <MetricCard
                 label="Clicked"
                 value={formatCompact(mail.clicked)}
                 hint={`${clickRate}% click rate`}
-                trend={trends.clicked}
+                trend={trends.clicked ?? 0}
                 icon={<ClickIcon />}
               />
               <MetricCard
-                label="Meetings ahead"
+                label="Meetings Ahead"
                 value={formatCompact(meetings.upcoming || 0)}
                 hint={`${meetings.booked || 0} booked · ${followUps.length} warm`}
+                trend={0}
                 icon={<MeetIcon />}
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <MetricCard
-                label="Scheduled posts"
-                value={formatCompact(scheduledPosts)}
-                hint={`${conn.connectedCount} platforms connected`}
-              />
-              <MetricCard
-                label="Drafts"
-                value={formatCompact(draftCount)}
-                hint={`${published?.length || 0} published in workspace`}
-              />
-              <MetricCard
-                label="Link clicks"
-                value={formatCompact(links.total || 0)}
-                hint={`${links.calendarPct || 0}% calendar · ${links.portfolioPct || 0}% portfolio`}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-              <div className="xl:col-span-8">
+            {/* Design row 3: Mail stats | Open performance | Platform pulse */}
+            <div className="overview-grid overview-analytics-row grid-cols-1 xl:grid-cols-12">
+              <div className="min-h-0 xl:col-span-6">
                 <OrderStatsChart
                   series={series}
-                  dataKey="sent"
+                  multi
                   title="Mail statistics"
-                  subtitle="Daily send volume · live series"
+                  subtitle="Sent, opened, and clicked · live series"
                   onExport={downloadCsv}
                 />
               </div>
-              <div className="xl:col-span-4">
+              <div className="min-h-0 xl:col-span-3">
                 <SegmentGauge
                   title="Open performance"
                   description="Live open rate this period"
                   value={openRate}
-                  max={gaugeMax}
-                  label={`of ${gaugeMax} point`}
+                  max={100}
+                  label={`of 100`}
                   sublabel={
                     Number(mail.sent)
-                      ? `${formatCompact(mail.opened)} opens from ${formatCompact(mail.sent)} sent`
+                      ? `${formatCompact(mail.opened)} of ${formatCompact(mail.sent)}`
                       : 'Send mail to populate this gauge'
                   }
-                  badge={openRate >= 40 ? 'Top performance' : 'Realtime'}
+                  badge="LIVE"
                   live
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-              <div className="xl:col-span-7">
+              <div className="min-h-0 xl:col-span-3">
                 <PlatformPulse
                   queue={queue}
                   published={published}
@@ -412,34 +373,53 @@ export default function OverviewPage() {
                   connections={connections}
                 />
               </div>
-              <div className="xl:col-span-5">
-                <LinkMixBars links={links} />
+            </div>
+
+            {/* Design row 4: Platform performance | Click destinations | Follow-up */}
+            <div className="overview-grid overview-analytics-row grid-cols-1 xl:grid-cols-12">
+              <div className="min-h-0 xl:col-span-5">
+                <PlatformPerformance queue={queue} published={published} drafts={drafts} />
+              </div>
+              <div className="min-h-0 xl:col-span-4">
+                <ClickDestinations links={links} />
+              </div>
+              <div className="min-h-0 xl:col-span-3">
+                <section className="orbit-panel flex h-full flex-col">
+                  <h3 className="orbit-panel__title">Follow-up needed</h3>
+                  <p className="orbit-panel__desc">Engaged leads not booked yet</p>
+                  <p className="mt-4 font-display text-5xl font-extrabold tabular-nums text-[#6d0808]">
+                    {followUps.length}
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-[#3a2424]">warm leads waiting</p>
+                  <div className="mt-4 flex h-12 items-end gap-1">
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <span
+                        key={i}
+                        className="flex-1 rounded-t bg-[#6d0808]/70"
+                        style={{ height: `${30 + ((i * 17) % 70)}%` }}
+                      />
+                    ))}
+                  </div>
+                  <Link to="/email?tab=campaigns" className="btn-primary mt-auto w-full px-4 py-2.5 text-center text-xs">
+                    Send Outreach
+                  </Link>
+                </section>
               </div>
             </div>
 
+            {/* Detail list below Design fold */}
             <section id="follow-ups" className="orbit-panel scroll-mt-4">
               <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h3 className="orbit-panel__title">Follow-up needed</h3>
-                  <p className="orbit-panel__desc">
-                    Engaged leads who have not booked yet · updates with live refresh
-                  </p>
+                  <h3 className="orbit-panel__title">Follow-up list</h3>
+                  <p className="orbit-panel__desc">Warm leads with nudge actions</p>
                 </div>
                 <Link to="/email?tab=processed&engagement=engaged" className="orbit-ghost-btn">
                   View all
                 </Link>
               </div>
-
               {followUps.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#757D6F]/35 bg-[#EEEAD7]/70 px-4 py-12 text-center">
-                  <p className="text-sm font-medium text-[#2D0000]">No follow-ups waiting</p>
-                  <p className="mt-1 text-xs text-[#5a6258]">
-                    Warm leads appear here the moment they open or click.
-                  </p>
-                  <Link to="/email?tab=campaigns" className="btn-primary mt-4 inline-flex px-4 py-2 text-xs">
-                    Send outreach
-                  </Link>
-                </div>
+                <p className="py-8 text-center text-sm text-[#3a2424]">No follow-ups waiting.</p>
               ) : (
                 <>
                   <div className="orbit-table-wrap">
@@ -447,11 +427,9 @@ export default function OverviewPage() {
                       <thead>
                         <tr>
                           <th>Name</th>
-                          <th>Company</th>
                           <th>Email</th>
                           <th>Opens</th>
                           <th>Clicks</th>
-                          <th>Meeting</th>
                           <th className="text-right">Action</th>
                         </tr>
                       </thead>
@@ -461,34 +439,16 @@ export default function OverviewPage() {
                             <td>
                               <div className="flex items-center gap-2.5">
                                 <span className="orbit-avatar">{initials(r.name, r.email)}</span>
-                                <span className="font-semibold text-[#2D0000]">
-                                  {r.name || '—'}
-                                </span>
+                                <span className="font-semibold text-[#2D0000]">{r.name || '—'}</span>
                               </div>
                             </td>
-                            <td className="text-[#5a6258]">{r.company || '—'}</td>
                             <td>
-                              <a
-                                className="font-medium text-[#6D0808] hover:underline"
-                                href={`mailto:${r.email}`}
-                              >
+                              <a className="font-medium text-[#6D0808] hover:underline" href={`mailto:${r.email}`}>
                                 {r.email}
                               </a>
                             </td>
-                            <td className="tabular-nums text-[#2D0000]">{r.openCount}</td>
-                            <td className="tabular-nums text-[#2D0000]">{r.clickCount}</td>
-                            <td>
-                              <span className="orbit-status">
-                                <span
-                                  className={`orbit-status__dot ${
-                                    r.meetingStatus && r.meetingStatus !== 'none'
-                                      ? 'orbit-status__dot--on'
-                                      : 'orbit-status__dot--off'
-                                  }`}
-                                />
-                                {(r.meetingStatus || 'none').replace(/_/g, ' ')}
-                              </span>
-                            </td>
+                            <td className="tabular-nums">{r.openCount}</td>
+                            <td className="tabular-nums">{r.clickCount}</td>
                             <td className="text-right">
                               <div className="flex flex-wrap justify-end gap-1.5">
                                 {(['follow_up', 'final_call', 'reason']).map((type) => (
@@ -499,9 +459,7 @@ export default function OverviewPage() {
                                     disabled={Boolean(nudgeBusyId)}
                                     onClick={() => handleNudge(r, type)}
                                   >
-                                    {nudgeBusyId === `${r.id}:${type}`
-                                      ? '…'
-                                      : NUDGE_LABELS[type]}
+                                    {nudgeBusyId === `${r.id}:${type}` ? '…' : NUDGE_LABELS[type]}
                                   </button>
                                 ))}
                               </div>
@@ -511,30 +469,16 @@ export default function OverviewPage() {
                       </tbody>
                     </table>
                   </div>
-
                   {followUps.length > FOLLOW_UP_PAGE_SIZE ? (
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#757D6F]/20 pt-3">
-                      <p className="text-[11px] text-[#5a6258]">
-                        Page {Math.min(followPage, followTotalPages)} of {followTotalPages} ·{' '}
-                        {followUps.length} leads
+                    <div className="mt-4 flex justify-between gap-2 border-t border-[#757D6F]/20 pt-3">
+                      <p className="text-[11px] text-[#3a2424]">
+                        Page {Math.min(followPage, followTotalPages)} of {followTotalPages}
                       </p>
                       <div className="flex gap-2">
-                        <button
-                          type="button"
-                          className="orbit-ghost-btn disabled:opacity-40"
-                          disabled={followPage <= 1}
-                          onClick={() => setFollowPage((p) => Math.max(1, p - 1))}
-                        >
+                        <button type="button" className="orbit-ghost-btn" disabled={followPage <= 1} onClick={() => setFollowPage((p) => Math.max(1, p - 1))}>
                           Previous
                         </button>
-                        <button
-                          type="button"
-                          className="orbit-ghost-btn disabled:opacity-40"
-                          disabled={followPage >= followTotalPages}
-                          onClick={() =>
-                            setFollowPage((p) => Math.min(followTotalPages, p + 1))
-                          }
-                        >
+                        <button type="button" className="orbit-ghost-btn" disabled={followPage >= followTotalPages} onClick={() => setFollowPage((p) => Math.min(followTotalPages, p + 1))}>
                           Next
                         </button>
                       </div>

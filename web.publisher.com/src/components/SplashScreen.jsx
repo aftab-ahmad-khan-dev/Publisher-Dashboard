@@ -55,7 +55,7 @@ export default function SplashScreen({
             Reach everywhere.
           </span>
         </h1>
-        <p className="splash-subtitle mt-3 max-w-xs text-sm leading-relaxed text-[#757D6F]">
+        <p className="splash-subtitle mt-3 max-w-xs text-sm leading-relaxed text-[#3a2424]">
           {subtitle}
         </p>
 

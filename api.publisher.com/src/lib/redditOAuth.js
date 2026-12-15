@@ -1,60 +1,10 @@
-import crypto from 'crypto'
 import { getWorkspaceConfig, saveRedditConfig } from './configStore.js'
 import { logger } from './logger.js'
 import { getRedditEnvSetup, resolveRedditCredentials } from './redditSetup.js'
+import { createOAuthState, verifyOAuthState } from './oauthState.js'
 
 const SCOPES = ['submit', 'read', 'identity']
-const OAUTH_STATE_TTL_MS = 15 * 60 * 1000
 const REDDIT_CALLBACK_PATH = '/api/auth/reddit/callback'
-
-function stateSigningKey() {
-  return (
-    process.env.OAUTH_STATE_SECRET?.trim() ||
-    process.env.REDDIT_CLIENT_SECRET?.trim() ||
-    process.env.CRON_SECRET?.trim() ||
-    devOnlyKey('pulse-reddit-oauth-dev-only')
-  )
-}
-
-function devOnlyKey(key) {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('OAUTH_STATE_SECRET must be set in production')
-  }
-  return key
-}
-
-function createOAuthState(workspaceId) {
-  const payload = { w: workspaceId, t: Date.now() }
-  const body = Buffer.from(JSON.stringify(payload)).toString('base64url')
-  const sig = crypto.createHmac('sha256', stateSigningKey()).update(body).digest('base64url')
-  return `${body}.${sig}`
-}
-
-function parseOAuthState(state) {
-  if (!state || typeof state !== 'string') return null
-  const dot = state.indexOf('.')
-  if (dot <= 0) return null
-  const body = state.slice(0, dot)
-  const sig = state.slice(dot + 1)
-  const expected = crypto.createHmac('sha256', stateSigningKey()).update(body).digest('base64url')
-  if (sig.length !== expected.length) return null
-  try {
-    if (!crypto.timingSafeEqual(Buffer.from(sig, 'utf8'), Buffer.from(expected, 'utf8'))) {
-      return null
-    }
-  } catch {
-    return null
-  }
-  let payload
-  try {
-    payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'))
-  } catch {
-    return null
-  }
-  if (!payload?.w || !payload?.t) return null
-  if (Date.now() - payload.t > OAUTH_STATE_TTL_MS) return null
-  return { workspaceId: String(payload.w) }
-}
 
 export function getRedditRedirectUri() {
   const fromEnv = process.env.REDDIT_REDIRECT_URI?.trim()
@@ -77,7 +27,7 @@ export async function startRedditAuth(workspaceId) {
   }
 
   const redirectUri = getRedditRedirectUri()
-  const state = createOAuthState(workspaceId)
+  const state = createOAuthState(workspaceId, { provider: 'reddit' })
   const params = new URLSearchParams({
     client_id: creds.clientId,
     response_type: 'code',
@@ -97,10 +47,10 @@ export async function startRedditAuth(workspaceId) {
 }
 
 export async function handleRedditCallback(code, state) {
-  const pending = parseOAuthState(state)
+  const pending = verifyOAuthState(state, { provider: 'reddit' })
   if (!pending) {
     throw new Error(
-      'Invalid or expired OAuth state. Click Connect Reddit again. If you changed REDDIT_CLIENT_SECRET in .env, restart the API first.',
+      'Invalid or expired OAuth state. Click Connect Reddit again (finish within 10 minutes).',
     )
   }
 

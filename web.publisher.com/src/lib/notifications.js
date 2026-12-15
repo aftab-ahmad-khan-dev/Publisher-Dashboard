@@ -263,3 +263,45 @@ export function clearNotifications() {
   persist([])
   return []
 }
+
+const ADMIN_STORAGE_KEY = 'publisher_admin_notifications_v1'
+
+export function loadAdminNotifications() {
+  try {
+    const raw = localStorage.getItem(ADMIN_STORAGE_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function persistAdmin(list) {
+  try {
+    localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(list.slice(0, MAX_ITEMS)))
+  } catch {
+    /* ignore */
+  }
+}
+
+export function saveAdminNotifications(list) {
+  persistAdmin(Array.isArray(list) ? list : [])
+  return list
+}
+
+export function markAdminNotificationRead(list, id) {
+  const next = list.map((n) => (n.id === id ? { ...n, read: true } : n))
+  persistAdmin(next)
+  return next
+}
+
+export function markAllAdminNotificationsRead(list) {
+  const next = list.map((n) => ({ ...n, read: true }))
+  persistAdmin(next)
+  return next
+}
+
+export function clearAdminNotifications() {
+  persistAdmin([])
+  return []
+}

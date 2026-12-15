@@ -49,7 +49,7 @@ export default function ToggleSwitch({
     <div className="inline-flex items-center gap-2">
       <span
         className={`text-[10px] font-semibold uppercase tracking-wide ${
-          checked ? 'text-[#5a6258]' : 'text-[#2D0000]'
+          checked ? 'text-[#3a2424]' : 'text-[#2D0000]'
         }`}
       >
         {offLabel}
@@ -57,7 +57,7 @@ export default function ToggleSwitch({
       {switchBtn}
       <span
         className={`text-[10px] font-semibold uppercase tracking-wide ${
-          checked ? 'text-[#2D0000]' : 'text-[#5a6258]'
+          checked ? 'text-[#2D0000]' : 'text-[#3a2424]'
         }`}
       >
         {onLabel}

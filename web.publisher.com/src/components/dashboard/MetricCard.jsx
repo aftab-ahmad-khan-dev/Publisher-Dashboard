@@ -37,7 +37,7 @@ export default function MetricCard({
           <span aria-hidden>{up ? '▲' : '▼'}</span>
           <span>
             {up ? '+' : ''}
-            {n}% than last period
+            {n}%
           </span>
         </div>
       ) : null}

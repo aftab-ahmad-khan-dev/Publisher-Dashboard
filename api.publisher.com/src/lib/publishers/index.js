@@ -10,6 +10,16 @@ import { hydratePostStateMedia } from '../mediaResolve.js'
 import { resolveMetaPublicImageUrl } from '../metaImageUrl.js'
 import { logger } from '../logger.js'
 import { isPollEnabled, platformSupportsPoll } from '../pollPolicy.js'
+import crypto from 'node:crypto'
+import { CONNECTOR_PUBLISH_CHANNELS, publishViaConnector } from '../../connectors/index.js'
+
+/** Same post to the same channel maps to one key, so a retried tick cannot double-post. */
+function connectorIdempotencyKey(workspaceId, platform, text, imageUrl) {
+  return crypto
+    .createHash('sha256')
+    .update([workspaceId, platform, text, imageUrl || ''].join('\u0000'))
+    .digest('hex')
+}
 
 function normalizePostMedia(postState) {
   if (!postState) return postState
@@ -111,6 +121,21 @@ export async function publishToAllPlatforms({ platforms, postState, config, work
             text,
             imageUrl: threadsImageUrl,
             threads: config.threads,
+          }),
+        )
+      } else if (CONNECTOR_PUBLISH_CHANNELS.includes(platform)) {
+        // TikTok and X go through the Zernio adapter (src/connectors). Other platforms are unchanged.
+        const imageUrl = await resolvePublicImageUrl({
+          postState: normalizedPostState,
+          workspaceId,
+          platform,
+        })
+        results.push(
+          await publishViaConnector(platform, { workspaceId }, {
+            text,
+            imageUrl,
+            idempotencyKey: connectorIdempotencyKey(workspaceId, platform, text, imageUrl),
+            options: normalizedPostState.platformOptions?.[platform] || {},
           }),
         )
       }

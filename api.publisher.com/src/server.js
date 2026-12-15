@@ -13,12 +13,15 @@ import { Media } from "./models/Media.js";
 import { logger, requestLogger } from "./lib/logger.js";
 import { apiPublicBase } from "./lib/publicUrl.js";
 import { DEFAULT_CALENDAR_BOOKING_URL } from "./lib/googleCalendar.js";
+import { zernioWebhookHandler } from "./routes/connect.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
 const isVercel = Boolean(process.env.VERCEL);
 
 app.use(cors({ origin: true }));
+// Public, signature-verified webhook: needs the raw body, so it sits before express.json() and Clerk.
+app.post("/api/webhooks/zernio", express.raw({ type: "*/*", limit: "1mb" }), zernioWebhookHandler);
 app.use(express.json({ limit: "15mb" }));
 app.use(requestLogger());
 

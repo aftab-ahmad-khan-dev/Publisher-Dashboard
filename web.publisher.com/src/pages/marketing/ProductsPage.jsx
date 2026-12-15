@@ -194,14 +194,14 @@ function FeaturedCard({ product }) {
             <span className="rounded-full bg-gradient-to-r from-[#6D0808] to-[#520606] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#EEEAD7]">
               Featured
             </span>
-            <span className="rounded-full border border-[#757D6F]/25 bg-[#EEEAD7] px-2.5 py-1 text-[10px] font-semibold text-[#5a6258]">
+            <span className="rounded-full border border-[#757D6F]/25 bg-[#EEEAD7] px-2.5 py-1 text-[10px] font-semibold text-[#3a2424]">
               {product.badge}
             </span>
           </div>
           <h2 className="font-display mt-4 text-3xl font-extrabold tracking-tight text-[#2D0000] sm:text-4xl">
             {product.name}
           </h2>
-          <p className="mt-3 max-w-md text-base leading-relaxed text-[#5a6258]">{product.blurb}</p>
+          <p className="mt-3 max-w-md text-base leading-relaxed text-[#3a2424]">{product.blurb}</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <a
               href={product.href}
@@ -250,7 +250,7 @@ function ProductCard({ product }) {
 
       <div className="flex flex-1 flex-col p-5">
         <h3 className="font-display text-lg font-bold tracking-tight text-[#2D0000]">{product.name}</h3>
-        <p className="mt-1.5 flex-1 text-sm leading-relaxed text-[#5a6258]">{product.blurb}</p>
+        <p className="mt-1.5 flex-1 text-sm leading-relaxed text-[#3a2424]">{product.blurb}</p>
 
         <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
           <a
@@ -267,7 +267,7 @@ function ProductCard({ product }) {
               href={PORTFOLIO_PROJECTS}
               target="_blank"
               rel="noreferrer"
-              className="text-xs font-medium text-[#5a6258] transition hover:text-[#4a3a3a]"
+              className="text-xs font-medium text-[#3a2424] transition hover:text-[#4a3a3a]"
             >
               More details
             </a>
@@ -302,7 +302,7 @@ export default function ProductsPage() {
           <h1 className="font-display mt-3 text-4xl font-extrabold tracking-tight text-[#2D0000] sm:text-5xl">
             Pick a product. Open it. Dig deeper on the portfolio.
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-[#5a6258]">
+          <p className="mt-4 text-base leading-relaxed text-[#3a2424]">
             Live apps, open-source tools, and portfolio work — each card has one clear next step.
             Case studies live on aftabahmadkhan.online.
           </p>
@@ -325,7 +325,7 @@ export default function ProductsPage() {
                 className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
                   active
                     ? 'bg-white text-[#05060a]'
-                    : 'border border-[#757D6F]/25 bg-[#F7F4EA] text-[#5a6258] hover:border-[#757D6F]/35 hover:text-[#2D0000]'
+                    : 'border border-[#757D6F]/25 bg-[#F7F4EA] text-[#3a2424] hover:border-[#757D6F]/35 hover:text-[#2D0000]'
                 }`}
               >
                 {f.label}
@@ -349,7 +349,7 @@ export default function ProductsPage() {
         <aside className="mt-14 flex flex-col items-start justify-between gap-5 rounded-2xl border border-[#757D6F]/25 bg-[#F7F4EA] px-6 py-6 sm:flex-row sm:items-center sm:px-8">
           <div>
             <p className="font-display text-lg font-bold text-[#2D0000]">Need the full case study?</p>
-            <p className="mt-1 text-sm text-[#5a6258]">
+            <p className="mt-1 text-sm text-[#3a2424]">
               Stack, problem, and outcomes for these builds — plus 97+ more projects.
             </p>
           </div>

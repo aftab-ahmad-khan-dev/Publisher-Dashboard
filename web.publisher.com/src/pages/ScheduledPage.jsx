@@ -1,33 +1,75 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAppData } from '../contexts/AppDataContext'
 import { rescheduleMissedRemote } from '../lib/backendApi'
 import { showToast } from '../lib/toast'
 import PageHeader from '../components/PageHeader'
-import PageShell, { PageScroll, EmptyState, PageStatsRow, PageStat } from '../components/PageShell'
-import ViewToggle from '../components/ViewToggle'
-import { ScheduledPostListCard, ScheduledPostGridCard } from '../components/ScheduledPostCard'
+import PageShell, { PageBody, PageScroll } from '../components/PageShell'
 import EditScheduledModal from '../components/EditScheduledModal'
 import ConfirmDialog from '../components/ConfirmDialog'
 import PostPreviewModal from '../components/PostPreviewModal'
-
-const VIEW_KEY = 'pulse_scheduled_view'
-
-function loadView() {
-  try {
-    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'
-  } catch {
-    return 'grid'
-  }
-}
+import ScheduledInsights from '../components/scheduled/ScheduledInsights'
+import WeekCalendar from '../components/scheduled/WeekCalendar'
+import ScheduledTable from '../components/scheduled/ScheduledTable'
+import ScheduledPreview from '../components/scheduled/ScheduledPreview'
+import {
+  FILTERS,
+  formatWeekRange,
+  mergeScheduleItems,
+  platformBars,
+  trendDays,
+  weekDaysFrom,
+} from '../components/scheduled/scheduledModel'
 
 export default function ScheduledPage() {
-  const { queue, cancelScheduled, cancelAllScheduled, editScheduled, refreshFromServer, runWithLoading, processing } = useAppData()
-  const [view, setView] = useState(loadView)
+  const {
+    queue,
+    published,
+    cancelScheduled,
+    cancelAllScheduled,
+    editScheduled,
+    refreshFromServer,
+    runWithLoading,
+    processing,
+  } = useAppData()
+  const [filter, setFilter] = useState('all')
+  const [weekOffset, setWeekOffset] = useState(0)
   const [previewing, setPreviewing] = useState(null)
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [deletingAll, setDeletingAll] = useState(false)
+  const [selectedId, setSelectedId] = useState(null)
+
+  const items = useMemo(() => mergeScheduleItems(queue, published), [queue, published])
+  const counts = useMemo(
+    () => ({
+      all: items.length,
+      upcoming: items.filter((item) => item._bucket === 'upcoming').length,
+      published: items.filter((item) => item._bucket === 'published').length,
+      failed: items.filter((item) => item._bucket === 'failed').length,
+    }),
+    [items],
+  )
+  const filtered = useMemo(() => {
+    const list = filter === 'all' ? items : items.filter((item) => item._bucket === filter)
+    return [...list].sort((a, b) => new Date(a._when || 0) - new Date(b._when || 0))
+  }, [items, filter])
+
+  const days = useMemo(() => weekDaysFrom(weekOffset), [weekOffset])
+  const queueItems = useMemo(() => items.filter((item) => item._source === 'queue'), [items])
+  const bars = useMemo(() => platformBars(queueItems), [queueItems])
+  const trend = useMemo(() => trendDays(queueItems), [queueItems])
+
+  const selectedItem = useMemo(() => {
+    if (selectedId) return items.find((item) => item.id === selectedId) ?? null
+    return filtered[0] ?? null
+  }, [items, filtered, selectedId])
+
+  useEffect(() => {
+    if (selectedId && !filtered.some((item) => item.id === selectedId)) {
+      setSelectedId(filtered[0]?.id ?? null)
+    }
+  }, [filtered, selectedId])
 
   const missingImages = queue.filter((item) => item.imageMissing).length
 
@@ -42,18 +84,13 @@ export default function ScheduledPage() {
       }
     })
 
-  const setViewAndPersist = (v) => {
-    setView(v)
-    localStorage.setItem(VIEW_KEY, v)
-  }
-
   return (
     <PageShell>
       <PageHeader
         title="Scheduled Posts"
-        subtitle="Automatic publishing at your chosen times"
+        subtitle="Filter by status, scan the week, and open a post in the preview."
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => refreshFromServer?.()}
@@ -62,16 +99,21 @@ export default function ScheduledPage() {
             >
               {processing ? 'Refreshing…' : 'Refresh'}
             </button>
-            {queue.length > 0 && <ViewToggle view={view} onChange={setViewAndPersist} />}
-            {queue.length > 0 && (
+            {queue.length > 0 ? (
               <button
                 type="button"
-                onClick={() => setDeletingAll(true)}
-                className="btn-danger px-3 py-1.5 text-xs"
+                onClick={handleRescheduleMissed}
+                disabled={processing}
+                className="btn-secondary px-3 py-1.5 text-xs disabled:opacity-50"
               >
+                Reschedule from today
+              </button>
+            ) : null}
+            {queue.length > 0 ? (
+              <button type="button" onClick={() => setDeletingAll(true)} className="btn-danger px-3 py-1.5 text-xs">
                 Delete all
               </button>
-            )}
+            ) : null}
             <Link to="/compose" className="btn-primary px-3 py-1.5 text-xs">
               + New Post
             </Link>
@@ -79,87 +121,67 @@ export default function ScheduledPage() {
         }
       />
 
-      <PageStatsRow>
-        <PageStat label="Queued" value={queue.length} tone="violet" hint="12:00 PM default" />
-        <PageStat label="View" value={view === 'grid' ? 'Grid' : 'List'} />
-        <PageStat label="Status" value="Auto-publish" tone="emerald" hint="Scheduler runs every 30s" />
-        <PageStat label="Timezone" value={Intl.DateTimeFormat().resolvedOptions().timeZone.split('/').pop()} />
-      </PageStatsRow>
+      <div className="mb-3 flex shrink-0">
+        <div className="saas-tabs">
+          {FILTERS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={`saas-tab ${filter === tab.id ? 'saas-tab--active' : ''}`}
+            >
+              {tab.label}
+              <span className="ml-1.5 rounded-full bg-[#eeead7] px-1.5 py-0.5 text-[10px] font-bold text-[#6d0808]">
+                {counts[tab.id]}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
 
-      {missingImages > 0 && (
-        <div className="mb-4 rounded-md border border-amber-500/25 bg-amber-500/5 px-4 py-3 text-sm text-amber-100/90">
-          <strong className="font-semibold">{missingImages} post(s)</strong> are missing images.
-          Re-upload via{' '}
-          <Link to="/bulk" className="text-amber-200 underline underline-offset-2 hover:text-white">
+      {missingImages > 0 ? (
+        <div className="mb-3 shrink-0 rounded-md border border-amber-700/30 bg-[#eeead7] px-4 py-3 text-sm text-[#2D0000]">
+          <strong className="font-semibold">{missingImages} post(s)</strong> are missing images. Re-upload via{' '}
+          <Link to="/bulk" className="font-semibold text-[#6d0808] underline underline-offset-2">
             Bulk Upload
           </Link>{' '}
           to restore them, then use Reschedule from today.
         </div>
-      )}
+      ) : null}
 
-      {queue.length > 0 && (
-        <div className="mb-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={handleRescheduleMissed}
-            disabled={processing}
-            className="btn-secondary px-3 py-1.5 text-xs"
-          >
-            {processing ? 'Rescheduling…' : 'Reschedule from today'}
-          </button>
-        </div>
-      )}
-
-      <PageScroll>
-        {queue.length === 0 ? (
-          <EmptyState
-            icon={
-              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            }
-            title="No scheduled posts yet"
-            description="Schedule from Compose or bulk upload. Posts publish automatically at your chosen time."
-            action={
-              <Link to="/compose" className="btn-primary px-4 py-2 text-xs">
-                Go to Compose
-              </Link>
-            }
+      <PageBody className="scheduled-design-grid">
+        <PageScroll className="space-y-3">
+          <ScheduledInsights
+            queued={queue.length}
+            upcoming={counts.upcoming}
+            published={counts.published}
+            failed={counts.failed}
+            bars={bars}
+            trend={trend}
           />
-        ) : view === 'grid' ? (
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {queue.map((item, i) => (
-              <ScheduledPostGridCard
-                key={item.id}
-                item={item}
-                onPreview={setPreviewing}
-                onEdit={setEditing}
-                onDelete={setDeleting}
-                style={{ animationDelay: `${i * 30}ms` }}
-              />
-            ))}
-          </ul>
-        ) : (
-          <ul className="space-y-2">
-            {queue.map((item, i) => (
-              <ScheduledPostListCard
-                key={item.id}
-                item={item}
-                onPreview={setPreviewing}
-                onEdit={setEditing}
-                onDelete={setDeleting}
-                style={{ animationDelay: `${i * 30}ms` }}
-              />
-            ))}
-          </ul>
-        )}
-      </PageScroll>
+          <WeekCalendar
+            days={days}
+            items={filtered}
+            selectedId={selectedItem?.id}
+            onSelect={setSelectedId}
+            weekLabel={formatWeekRange(days)}
+            onPrev={() => setWeekOffset((n) => n - 1)}
+            onNext={() => setWeekOffset((n) => n + 1)}
+            onToday={() => setWeekOffset(0)}
+          />
+          <ScheduledTable
+            items={filtered}
+            selectedId={selectedItem?.id}
+            onSelect={setSelectedId}
+            onPreview={setPreviewing}
+            onEdit={setEditing}
+            onDelete={setDeleting}
+          />
+        </PageScroll>
+        <ScheduledPreview item={selectedItem} onEdit={setEditing} onDelete={setDeleting} />
+      </PageBody>
 
-      <PostPreviewModal
-        open={!!previewing}
-        item={previewing}
-        onClose={() => setPreviewing(null)}
-      />
+      <PostPreviewModal open={!!previewing} item={previewing} onClose={() => setPreviewing(null)} />
 
       <EditScheduledModal
         open={!!editing}

@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { PaymentSubmission } from '../models/PaymentSubmission.js'
-import { BANK_DETAILS, PLAN_PRICES } from '../lib/plans.js'
+import { BANK_METHOD_IDS, PLAN_PRICES } from '../lib/plans.js'
+import { loadBankDetails } from '../lib/bankSettings.js'
 import {
   getBillingMe,
   getOrCreateSubscription,
@@ -57,8 +58,10 @@ router.get('/billing/me', async (req, res, next) => {
   }
 })
 
+/** Database setting first, BANK_DETAILS_JSON as legacy fallback; never fails the request. */
 router.get('/billing/banks', async (_req, res) => {
-  res.json({ ok: true, banks: BANK_DETAILS, prices: PLAN_PRICES })
+  const { banks } = await loadBankDetails().catch(() => ({ banks: [] }))
+  res.json({ ok: true, banks, prices: PLAN_PRICES })
 })
 
 /** Upload payment receipt to Cloudinary (falls back to API media if Cloudinary unset). */
@@ -263,7 +266,7 @@ router.post('/billing/submit', async (req, res, next) => {
     if (!['starter', 'growth', 'pro'].includes(planRequested)) {
       return res.status(400).json({ ok: false, error: 'Choose a valid plan (starter, growth, or pro).' })
     }
-    if (!['jazzcash', 'ubl', 'nayapay', 'meezan'].includes(bankMethod)) {
+    if (!BANK_METHOD_IDS.includes(bankMethod)) {
       return res.status(400).json({ ok: false, error: 'Choose a valid bank / wallet.' })
     }
 

@@ -1,8 +1,10 @@
 import { isLivePublishing } from "./api";
 import { getApiBaseUrl } from "./apiBaseUrl.js";
-import { isPlatformAdmin } from "./admin.js";
+import { isPlatformAdmin, PLATFORM_ADMIN_EMAIL } from "./admin.js";
+import { isAdminSession } from "./adminSession.js";
 
 const API_BASE = getApiBaseUrl();
+const BYPASS_AUTH = import.meta.env.DEV && import.meta.env.VITE_DEV_BYPASS_AUTH === "true";
 
 /**
  * The tenant is derived server-side from the verified Clerk session, so the
@@ -23,11 +25,12 @@ async function getClerkToken() {
 /** Local API without CLERK_SECRET_KEY uses these headers for identity. */
 function getIdentityHeaders() {
   try {
-    const email = window.Clerk?.user?.primaryEmailAddress?.emailAddress;
+    const clerkEmail = window.Clerk?.user?.primaryEmailAddress?.emailAddress || "";
+    const email = clerkEmail || (BYPASS_AUTH || isAdminSession() ? PLATFORM_ADMIN_EMAIL : "");
     if (!email) return {};
     const headers = { "X-User-Email": email };
-    if (isPlatformAdmin(email)) {
-      headers["X-Admin-Email"] = email;
+    if (isPlatformAdmin(email) || isAdminSession()) {
+      headers["X-Admin-Email"] = PLATFORM_ADMIN_EMAIL;
     }
     return headers;
   } catch {
@@ -410,6 +413,14 @@ export async function activateAdminPayment(id) {
 
 export async function rejectAdminPayment(id, reason = "") {
   return apiFetch(`/admin/payments/${id}/reject`, { method: "POST", body: { reason } });
+}
+
+export async function cancelAdminSubscription(workspaceId, userEmail = "") {
+  const id = encodeURIComponent(String(workspaceId || "").trim());
+  return apiFetch(`/admin/signups/${id}/cancel`, {
+    method: "POST",
+    body: { userEmail: userEmail || "" },
+  });
 }
 
 export async function fetchBillingMe() {

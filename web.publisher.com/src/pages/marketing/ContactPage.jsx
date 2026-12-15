@@ -17,14 +17,14 @@ export default function ContactPage() {
     <section className="mx-auto max-w-2xl px-6 py-24">
       <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#6D0808]">Contact</p>
       <h1 className="font-display mt-3 text-4xl font-extrabold tracking-tight text-[#2D0000] sm:text-5xl">Get in touch</h1>
-      <p className="mt-4 text-base text-[#5a6258]">
+      <p className="mt-4 text-base text-[#3a2424]">
         Questions, feedback, or partnership ideas? Send us a message and we’ll get back to you.
       </p>
 
       <form onSubmit={onSubmit} className="mt-10 space-y-5">
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-[#5a6258]">Name</label>
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-[#3a2424]">Name</label>
             <input
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -34,7 +34,7 @@ export default function ContactPage() {
             />
           </div>
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-[#5a6258]">Email</label>
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-[#3a2424]">Email</label>
             <input
               type="email"
               value={form.email}
@@ -46,7 +46,7 @@ export default function ContactPage() {
           </div>
         </div>
         <div>
-          <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-[#5a6258]">Message</label>
+          <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-[#3a2424]">Message</label>
           <textarea
             value={form.message}
             onChange={(e) => setForm({ ...form, message: e.target.value })}

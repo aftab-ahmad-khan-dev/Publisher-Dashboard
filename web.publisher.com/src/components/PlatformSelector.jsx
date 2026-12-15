@@ -26,7 +26,7 @@ export default function PlatformSelector({ platforms, togglePlatform }) {
               <PlatformIcon platform={key} size="md" className="!ring-0" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-[#2D0000]">{meta.label}</p>
-                <p className="truncate text-[11px] text-[#5a6258]">
+                <p className="truncate text-[11px] text-[#3a2424]">
                   {meta.suite}
                   {meta.supportsPoll ? (
                     <span className="text-[#6D0808]"> · Polls</span>

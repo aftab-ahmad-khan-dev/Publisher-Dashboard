@@ -56,7 +56,7 @@ export default function MarketingFooter() {
               <BrandLogo className="h-6 w-6" />
               <span className="font-display text-sm font-bold text-[#2D0000]">Publisher Suite</span>
             </Link>
-            <p className="mt-3 max-w-[220px] text-xs leading-relaxed text-[#5a6258]">
+            <p className="mt-3 max-w-[220px] text-xs leading-relaxed text-[#3a2424]">
               Publish once, reach everywhere. The all-in-one social media scheduler for LinkedIn, Meta, Reddit & email.
             </p>
             <a
@@ -77,7 +77,7 @@ export default function MarketingFooter() {
                     href={s.href}
                     target={external ? '_blank' : undefined}
                     rel={external ? 'noreferrer' : undefined}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#757D6F]/30 px-2.5 py-1 text-[10px] font-medium text-[#5a6258] transition hover:border-[#6D0808]/40 hover:text-[#2D0000]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#757D6F]/30 px-2.5 py-1 text-[10px] font-medium text-[#3a2424] transition hover:border-[#6D0808]/40 hover:text-[#2D0000]"
                   >
                     {Icon ? <Icon size={11} /> : null}
                     <span>{s.label}</span>
@@ -88,7 +88,7 @@ export default function MarketingFooter() {
           </div>
           {FOOTER_COLS.map((col) => (
             <div key={col.title}>
-              <p className="text-xs font-bold uppercase tracking-wide text-[#5a6258]">{col.title}</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-[#3a2424]">{col.title}</p>
               <ul className="mt-3 space-y-2">
                 {col.links.map((row) => {
                   const [label, href, external] = row
@@ -99,12 +99,12 @@ export default function MarketingFooter() {
                           href={href}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-xs text-[#5a6258] transition hover:text-[#6D0808]"
+                          className="text-xs text-[#3a2424] transition hover:text-[#6D0808]"
                         >
                           {label}
                         </a>
                       ) : (
-                        <Link to={href} className="text-xs text-[#5a6258] transition hover:text-[#6D0808]">
+                        <Link to={href} className="text-xs text-[#3a2424] transition hover:text-[#6D0808]">
                           {label}
                         </Link>
                       )}
@@ -116,8 +116,8 @@ export default function MarketingFooter() {
           ))}
         </div>
         <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-[#757D6F]/20 pt-6 sm:flex-row">
-          <p className="text-xs text-[#5a6258]">© 2026 Publisher Suite. All rights reserved.</p>
-          <p className="text-[10px] text-[#5a6258]">Ratings, review counts and comparisons shown are illustrative.</p>
+          <p className="text-xs text-[#3a2424]">© 2026 Publisher Suite. All rights reserved.</p>
+          <p className="text-[10px] text-[#3a2424]">Ratings, review counts and comparisons shown are illustrative.</p>
         </div>
       </div>
     </footer>

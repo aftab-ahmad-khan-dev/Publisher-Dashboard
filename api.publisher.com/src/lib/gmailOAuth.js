@@ -1,7 +1,7 @@
-import crypto from 'crypto'
 import { getWorkspaceConfig, saveGmailTokens, saveGmailConfig } from './configStore.js'
 import { logger } from './logger.js'
 import { apiPublicBase, webPublicBase } from './publicUrl.js'
+import { createOAuthState, verifyOAuthState } from './oauthState.js'
 
 /**
  * Default scopes: Gmail send/read + Calendar. Sheets full-edit is opt-in —
@@ -26,7 +26,6 @@ function resolveGmailScopes() {
 }
 
 const GMAIL_CALLBACK_PATH = '/api/auth/gmail/callback'
-const OAUTH_STATE_TTL_MS = 15 * 60 * 1000
 const DEFAULT_127_REDIRECT = `http://127.0.0.1:3001${GMAIL_CALLBACK_PATH}`
 const DEFAULT_LOCAL_REDIRECT = DEFAULT_127_REDIRECT
 
@@ -90,55 +89,6 @@ export function getGmailOAuthSetup(config = {}) {
   }
 }
 
-function stateSigningKey() {
-  return (
-    process.env.OAUTH_STATE_SECRET?.trim() ||
-    process.env.GMAIL_CLIENT_SECRET?.trim() ||
-    process.env.CRON_SECRET?.trim() ||
-    devOnlyKey('pulse-gmail-oauth-dev-only')
-  )
-}
-
-function devOnlyKey(key) {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('OAUTH_STATE_SECRET must be set in production')
-  }
-  return key
-}
-
-function createOAuthState(workspaceId) {
-  const payload = { w: workspaceId, t: Date.now() }
-  const body = Buffer.from(JSON.stringify(payload)).toString('base64url')
-  const sig = crypto.createHmac('sha256', stateSigningKey()).update(body).digest('base64url')
-  return `${body}.${sig}`
-}
-
-function parseOAuthState(state) {
-  if (!state || typeof state !== 'string') return null
-  const dot = state.indexOf('.')
-  if (dot <= 0) return null
-  const body = state.slice(0, dot)
-  const sig = state.slice(dot + 1)
-  const expected = crypto.createHmac('sha256', stateSigningKey()).update(body).digest('base64url')
-  if (sig.length !== expected.length) return null
-  try {
-    if (!crypto.timingSafeEqual(Buffer.from(sig, 'utf8'), Buffer.from(expected, 'utf8'))) {
-      return null
-    }
-  } catch {
-    return null
-  }
-  let payload
-  try {
-    payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'))
-  } catch {
-    return null
-  }
-  if (!payload?.w || !payload?.t) return null
-  if (Date.now() - payload.t > OAUTH_STATE_TTL_MS) return null
-  return { workspaceId: String(payload.w) }
-}
-
 /**
  * Prefer a complete Client ID + Secret pair from one source.
  * Never mix DB Client ID with .env Secret (or vice versa) — that causes Google "Unauthorized".
@@ -184,7 +134,7 @@ export function startGmailAuth(workspaceId) {
       )
     }
 
-    const state = createOAuthState(workspaceId)
+    const state = createOAuthState(workspaceId, { provider: 'gmail' })
 
     const params = new URLSearchParams({
       client_id: clientId,
@@ -213,10 +163,10 @@ export function startGmailAuth(workspaceId) {
 }
 
 export async function handleGmailCallback(code, state) {
-  const pending = parseOAuthState(state)
+  const pending = verifyOAuthState(state, { provider: 'gmail' })
   if (!pending) {
     throw new Error(
-      'Invalid or expired OAuth state. Click Connect Gmail again (finish within 15 minutes). If you changed GMAIL_CLIENT_SECRET in .env, restart the API first, then connect.',
+      'Invalid or expired OAuth state. Click Connect Gmail again (finish within 10 minutes).',
     )
   }
 
